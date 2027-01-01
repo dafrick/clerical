@@ -87,8 +87,8 @@ start_service() {
     [ -n "${FIXTURE_STATE:-}" ] || return 0
     sleep 300 </dev/null >/dev/null 2>&1 &
     echo $! >>"$FIXTURE_STATE/pids"
-    # Leaves the session and the environment behind: only session tracking finds it.
-    if [ "$fault" = leftover-noenv ]; then env -i sleep 301 </dev/null >/dev/null 2>&1 & fi
+    # Leaves the environment behind: only session tracking finds it. `env -i` clears PATH too, so give the full path.
+    if [ "$fault" = leftover-noenv ]; then env -i "$(command -v sleep)" 301 </dev/null >/dev/null 2>&1 & fi
 }
 
 ask() {

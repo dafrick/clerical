@@ -1,4 +1,4 @@
-//! clerical: a general checker for command-line tools (ADR 0004, design 2d). Its own CLI follows its rules.
+//! clerical: a general checker for command-line tools (ADR 0008). Its own CLI follows its rules (ADR 0009).
 #![forbid(unsafe_code)]
 
 mod check;
@@ -18,7 +18,7 @@ use output::{Format, ListView};
 
 const MAIN_HELP: &str = "\
 Examples:
-  clerical check --config clerical.toml -- earful
+  clerical check --config clerical.toml -- mytool
   clerical rules list.
 
 Output is text in a terminal, TOON otherwise, and JSON with --json.
@@ -26,7 +26,7 @@ Exit codes: 0 success, 1 error (a rule failed, or the config or command could no
 
 const CHECK_HELP: &str = "\
 Examples:
-  clerical check --config clerical.toml -- earful
+  clerical check --config clerical.toml -- mytool
   clerical check --config clerical.toml --json -- ./target/debug/mytool --verbose
 
 The config lists the subcommands clerical may run and turns rules off, each with a reason (see the README).

@@ -1,12 +1,11 @@
 [package]
 name = "clerical"
-version = "0.0.0"
+version = "0.1.0"
 edition = "2024"
 license = "Apache-2.0"
+description = "Checks that a command-line tool behaves well for people and agents"
+repository = "https://github.com/dafrick/clerical"
 publish = false
-
-# clerical is standalone (design 2d): not part of the Earful workspace.
-[workspace]
 
 [dependencies]
 clap = { version = "4.6", features = ["derive"] }
@@ -15,3 +14,11 @@ serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 toml = "1.2.3"
 toon-format = { version = "=0.7.0", default-features = false }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+# Every suppression is `#[expect(…, reason = "…")]`, never `#[allow]` (ADR 0002).
+[lints.clippy]
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"

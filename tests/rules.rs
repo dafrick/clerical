@@ -101,11 +101,6 @@ fn check(fault: Option<&str>, extra_config: &str) -> Checked {
     }
 }
 
-/// The fault makes exactly this rule fail, and clerical exits 1.
-fn fails_only(fault: &str, rule: &str) {
-    fails_with(fault, &[rule]);
-}
-
 /// The fault makes exactly these rules fail, and clerical exits 1.
 fn fails_with(fault: &str, rules: &[&str]) {
     let got = check(Some(fault), "");
@@ -116,6 +111,65 @@ fn fails_with(fault: &str, rules: &[&str]) {
         got.json
     );
     assert_eq!(got.code, 1, "fault {fault}: exit code");
+}
+
+/// One test per fault of the fixture, and `FAULTS`, the table of them, for `every_rule_has_a_fault_that_breaks_it`.
+macro_rules! faults {
+    ($($name:ident: $fault:literal => [$($rule:literal),+],)+) => {
+        const FAULTS: &[(&str, &[&str])] = &[$(($fault, &[$($rule),+])),+];
+        $(
+            #[test]
+            fn $name() {
+                fails_with($fault, &[$($rule),+]);
+            }
+        )+
+    };
+}
+
+// The fault and exactly the rules it breaks. Most break one; where a fault cannot help breaking others (help text is
+// neither JSON nor TOON; an empty list has nothing to cut), they are all listed.
+faults! {
+    exit_unknown_flag_fails_on_exit_1: "unknown-flag-exit" => ["exit.unknown-flag"],
+    exit_success_fails_when_a_listed_command_fails: "fail-status" => ["exit.success"],
+    out_json_valid_fails_on_broken_json: "bad-json" => ["out.json-valid"],
+    out_toon_valid_fails_on_broken_toon: "bad-toon" => ["out.toon-valid"],
+    out_stdout_data_fails_when_data_goes_to_stderr: "stderr-data" => ["out.stdout-data"],
+    err_structured_fails_on_a_plain_error: "unstructured-error" => ["err.structured"],
+    out_no_ansi_fails_on_color_without_a_terminal: "ansi" => ["out.no-ansi"],
+    out_no_ansi_fails_on_color_despite_no_color: "ansi-no-color" => ["out.no-ansi"],
+    help_example_fails_without_an_example: "no-example" => ["help.example"],
+    help_example_fails_on_the_word_without_an_examples_section: "example-word" => ["help.example"],
+    home_bare_run_fails_when_the_bare_command_prints_help: "help-home" => ["home.bare-run", "out.json-valid", "out.toon-valid"],
+    home_bare_run_fails_on_a_bare_usage_line: "usage-home" => ["home.bare-run"],
+    list_empty_state_fails_without_zero_results: "no-empty-state" => ["list.empty-state"],
+    list_empty_state_fails_on_ten_results: "ten-results" => ["list.empty-state"],
+    list_fields_fails_on_too_many_default_fields: "many-fields" => ["list.fields"],
+    list_fields_fails_without_a_fields_flag: "no-fields-flag" => ["list.fields"],
+    list_fields_fails_when_the_default_list_is_empty: "empty-default" => ["list.fields", "list.truncate"],
+    list_truncate_fails_on_untruncated_text: "no-truncate" => ["list.truncate"],
+    list_truncate_fails_without_the_size: "no-size" => ["list.truncate"],
+    list_totals_fails_without_a_total: "no-totals" => ["list.totals"],
+    input_no_prompt_fails_on_a_prompt: "prompt" => ["input.no-prompt"],
+    input_no_prompt_fails_on_a_prompt_only_in_a_terminal: "tty-prompt" => ["input.no-prompt"],
+    input_no_prompt_fails_on_a_prompt_on_the_controlling_terminal: "devtty-prompt" => ["input.no-prompt"],
+    proc_no_leftover_fails_when_teardown_leaves_a_process: "leftover" => ["proc.no-leftover"],
+    proc_no_leftover_finds_a_process_that_cleared_its_environment: "leftover-noenv" => ["proc.no-leftover"],
+}
+
+#[test]
+fn every_rule_has_a_fault_that_breaks_it() {
+    let out = Command::new(CLERICAL)
+        .args(["rules", "--json"])
+        .output()
+        .unwrap();
+    let json: Value = serde_json::from_slice(&out.stdout).unwrap();
+    for rule in json["rules"].as_array().unwrap() {
+        let id = rule["id"].as_str().unwrap();
+        assert!(
+            FAULTS.iter().any(|(_, rules)| rules.contains(&id)),
+            "{id} has no row in `faults!`: add a fault to the fixture that breaks it (CONTRIBUTING.md, Adding a rule)"
+        );
+    }
 }
 
 #[test]
@@ -131,100 +185,6 @@ fn fixture_without_faults_passes_every_rule() {
 }
 
 #[test]
-fn input_no_prompt_fails_on_a_prompt() {
-    fails_only("prompt", "input.no-prompt");
-}
-
-#[test]
-fn input_no_prompt_fails_on_a_prompt_only_in_a_terminal() {
-    fails_only("tty-prompt", "input.no-prompt");
-}
-
-#[test]
-fn exit_unknown_flag_fails_on_exit_1() {
-    fails_only("unknown-flag-exit", "exit.unknown-flag");
-}
-
-#[test]
-fn exit_success_fails_when_a_listed_command_fails() {
-    fails_only("fail-status", "exit.success");
-}
-
-#[test]
-fn out_json_valid_fails_on_broken_json() {
-    fails_only("bad-json", "out.json-valid");
-}
-
-#[test]
-fn out_toon_valid_fails_on_broken_toon() {
-    fails_only("bad-toon", "out.toon-valid");
-}
-
-#[test]
-fn out_stdout_data_fails_when_data_goes_to_stderr() {
-    fails_only("stderr-data", "out.stdout-data");
-}
-
-#[test]
-fn err_structured_fails_on_a_plain_error() {
-    fails_only("unstructured-error", "err.structured");
-}
-
-#[test]
-fn out_no_ansi_fails_on_color_without_a_terminal() {
-    fails_only("ansi", "out.no-ansi");
-}
-
-#[test]
-fn out_no_ansi_fails_on_color_despite_no_color() {
-    fails_only("ansi-no-color", "out.no-ansi");
-}
-
-#[test]
-fn help_example_fails_without_an_example() {
-    fails_only("no-example", "help.example");
-}
-
-#[test]
-fn home_bare_run_fails_when_the_bare_command_prints_help() {
-    // Help text is neither JSON nor TOON, so those rules fail on the bare run as well.
-    fails_with(
-        "help-home",
-        &["home.bare-run", "out.json-valid", "out.toon-valid"],
-    );
-}
-
-#[test]
-fn list_empty_state_fails_without_zero_results() {
-    fails_only("no-empty-state", "list.empty-state");
-}
-
-#[test]
-fn list_fields_fails_on_too_many_default_fields() {
-    fails_only("many-fields", "list.fields");
-}
-
-#[test]
-fn list_fields_fails_without_a_fields_flag() {
-    fails_only("no-fields-flag", "list.fields");
-}
-
-#[test]
-fn list_truncate_fails_on_untruncated_text() {
-    fails_only("no-truncate", "list.truncate");
-}
-
-#[test]
-fn list_totals_fails_without_a_total() {
-    fails_only("no-totals", "list.totals");
-}
-
-#[test]
-fn proc_no_leftover_fails_when_teardown_leaves_a_process() {
-    fails_only("leftover", "proc.no-leftover");
-}
-
-#[test]
 fn a_rule_turned_off_with_a_reason_is_reported_and_not_run() {
     let got = check(
         Some("no-example"),
@@ -237,11 +197,6 @@ fn a_rule_turned_off_with_a_reason_is_reported_and_not_run() {
         got.json["off"][0]["reason"],
         "the fixture has no examples yet"
     );
-}
-
-#[test]
-fn input_no_prompt_fails_on_a_prompt_on_the_controlling_terminal() {
-    fails_only("devtty-prompt", "input.no-prompt");
 }
 
 /// Run with FIXTURE_HANG: the fixture waits for input whenever `arg` is among its arguments.
@@ -313,35 +268,4 @@ fn input_no_prompt_fails_on_a_timeout_in_the_fields_run() {
 #[test]
 fn input_no_prompt_fails_on_a_timeout_in_the_full_run() {
     hangs_on("--full");
-}
-
-#[test]
-fn home_bare_run_fails_on_a_bare_usage_line() {
-    fails_only("usage-home", "home.bare-run");
-}
-
-#[test]
-fn help_example_fails_on_the_word_without_an_examples_section() {
-    fails_only("example-word", "help.example");
-}
-
-#[test]
-fn list_empty_state_fails_on_ten_results() {
-    fails_only("ten-results", "list.empty-state");
-}
-
-#[test]
-fn list_fields_fails_when_the_default_list_is_empty() {
-    // With no items there is nothing to cut either.
-    fails_with("empty-default", &["list.fields", "list.truncate"]);
-}
-
-#[test]
-fn list_truncate_fails_without_the_size() {
-    fails_only("no-size", "list.truncate");
-}
-
-#[test]
-fn proc_no_leftover_finds_a_process_that_cleared_its_environment() {
-    fails_only("leftover-noenv", "proc.no-leftover");
 }
