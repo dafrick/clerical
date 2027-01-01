@@ -1,0 +1,8 @@
+schema: spec-driven
+
+context: |
+  clerical is a general checker for command-line tools. Other projects pin a release of it as a flake input and run it
+  in their own checks, so a new or stricter rule can turn their CI red: say so in the proposal and the change log
+  (ADR 0010). Rule IDs, config keys and the --json output are public.
+  clerical knows no tool it checks; what differs between tools goes in the config (ADR 0009).
+  Specs: openspec/specs/<capability>/. ADRs: docs/adrs/.

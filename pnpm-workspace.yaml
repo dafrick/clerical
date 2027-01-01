@@ -1,0 +1,2 @@
+# No package may run install scripts.
+ignoreScripts: true
