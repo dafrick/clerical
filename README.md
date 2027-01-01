@@ -81,8 +81,8 @@ you to judge. `clerical rules` lists every rule.
 | Output | `out.json-valid`, `out.no-ansi` | `--json` prints valid JSON; no color without a terminal or with `NO_COLOR` |
 | Interactivity | `input.no-prompt` | nothing waits for input |
 
-Not checked: most of Errors, Arguments and flags, Subcommands, Robustness, Signals, Configuration and Environment
-variables, and all of Documentation, Future-proofing, Naming, Distribution and Analytics. Much of that needs a person to
+No rule comes from the other sections yet: Errors, Arguments and flags, Subcommands, Robustness, Signals, Configuration,
+Environment variables, Documentation, Future-proofing, Naming, Distribution and Analytics. Much of that needs a person to
 judge; the rest could become [new rules](CONTRIBUTING.md#adding-a-rule).
 
 ### Where the two disagree
