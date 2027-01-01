@@ -149,8 +149,8 @@ are set in `add-repo-foundation` and listed by the repo's command help (ADR 0004
 - **check** every record, as part of the repo's full check, so CI runs it on every pull request (today:
   `just adr-check`).
 
-The check MUST enforce the format, statuses, scopes, precedence and links set out above; the exact cases are in
-the `repo-foundation` spec.
+The check MUST enforce the format, statuses, scopes, precedence and links set out above; the exact cases are its
+tests.
 
 **Links, not copies.** OpenSpec `design.md` files and other docs SHOULD link to the ADRs they rely on
 instead of restating them. A change that makes an architecture decision MUST add or supersede an ADR in the same
@@ -175,4 +175,4 @@ pull request.
 - Olaf Zimmermann, "Y-Statements" (2012), the one-sentence summary form.
 - RFC 2119 and RFC 8174 (BCP 14), the rule words.
 - ADR 0001 (OpenSpec), ADR 0002 (checks), ADR 0003 (documents), ADR 0004 (commands).
-- `template.md`, `openspec/changes/add-repo-foundation/`.
+- `template.md`.

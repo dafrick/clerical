@@ -1,3 +1,7 @@
+## Purpose
+
+Defines how clerical's own command line behaves, so people, agents and scripts can rely on it.
+
 ## ADDED Requirements
 
 ### Requirement: clerical passes its own checks

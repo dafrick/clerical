@@ -1,3 +1,7 @@
+## Purpose
+
+Defines what clerical checks, how a project configures it, and what every rule must offer.
+
 ## ADDED Requirements
 
 ### Requirement: A project configures what clerical may run

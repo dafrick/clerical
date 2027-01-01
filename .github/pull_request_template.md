@@ -10,6 +10,7 @@
 - [ ] A decision that reaches beyond this change has a new or superseding ADR (ADR 0000).
 - [ ] Each ADR added or changed holds only the decision: no test cases, tuned values, names, wording or procedures,
       which belong in the OpenSpec change (ADR 0000).
-      Findings and how they were handled:
+- [ ] An agent that did not write it has reviewed it, and no finding is open (ADR 0003). Findings and how they were
+      handled:
 - [ ] Documents updated where this changes commands, layout or use (README, CONTRIBUTING, AGENTS).
 - [ ] A new or stricter rule is named in CHANGELOG.md under Unreleased (ADR 0010).

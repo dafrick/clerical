@@ -6,10 +6,12 @@
 /.github/ @dafrick
 
 # The settings of the dependency and secret checks and of the git hooks, which decide what the checks let through.
-# gitleaks reads .gitleaksignore on its own, so one new file could silence the secret scan.
+# gitleaks and zizmor read .gitleaksignore and zizmor.yml on their own, so one new file could silence them.
 /deny.toml @dafrick
 /.gitleaks.toml @dafrick
 /.gitleaksignore @dafrick
+/zizmor.yml @dafrick
+/zizmor.yaml @dafrick
 /lefthook.yml @dafrick
 
 # Where packages come from and which may run install scripts.

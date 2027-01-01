@@ -98,5 +98,5 @@ as pre-commit hooks; slow ones (tests, full lint) MAY run only in CI and before 
 
 ## Links
 
-- ADR 0000 (Enforced by), ADR 0003 (code owners, document checks), ADR 0004 (commands), `openspec/changes/add-repo-foundation/`.
+- ADR 0000 (Enforced by), ADR 0003 (code owners, document checks), ADR 0004 (commands).
 - clippy `allow_attributes_without_reason`: https://rust-lang.github.io/rust-clippy/master/#allow_attributes_without_reason
