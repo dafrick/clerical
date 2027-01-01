@@ -13,7 +13,7 @@ See herdr-voice#261.
 - Each rule sits next to its check, in one file per area, and a test fails when a rule has nothing that breaks it.
   The rules themselves do not change.
 
-Out of scope: new rules, prebuilt binaries, crates.io, and the change in herdr-voice that replaces its module with this
+Out of scope: new rules, the registries (crates.io, npm, PyPI: the change publish-to-registries), and the change in herdr-voice that replaces its module with this
 flake.
 
 ## Capabilities
