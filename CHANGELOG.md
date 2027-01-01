@@ -9,7 +9,8 @@ The first release from clerical's own repository. It checks a command-line tool 
 TOON output, structured errors, help with examples, the home view, lists, no prompts and no processes left behind.
 `clerical rules` lists them.
 
-- Use it as a flake input: `packages.<system>.default` or `overlays.default`.
+- Install it from crates.io, npm or PyPI, all as `clerical`, or use it as a flake input: `packages.<system>.default` or
+  `overlays.default`.
 - The rules, the config and the output are the same as in the herdr-voice module this came from, except for the source
   link of the rules that came from its ADR 0004, which now points to ADR 0008 here.
 - `proc.no-leftover` needs Linux; on other systems, turn it off with a reason.

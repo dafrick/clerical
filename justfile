@@ -150,8 +150,18 @@ actions-check:
 release-check:
     node scripts/release.ts check
 
-# Show the GitHub release of this version's tag; only with --publish create it (the release workflow, on a tag)
+# Build what a release puts on npm and PyPI into dist/: a binary for each platform, packed (ADR 0010)
+[group('release')]
+dist-build:
+    node scripts/dist.ts build
+
+# Install the packages of dist-build for this platform, let each check itself, and pack the crate (CI, its own job)
+[group('release')]
+dist-verify: dist-build
+    node scripts/dist.ts check
+
+# Show where this version would be published; only with --publish do it (the release workflow, on a tag)
 [group('release')]
 [positional-arguments]
-release-publish *flags:
+release-publish *flags: dist-build
     node scripts/release.ts publish "$@"

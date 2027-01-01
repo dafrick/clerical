@@ -1,25 +1,113 @@
 # clerical
 
-clerical checks that a command-line tool behaves well for people and agents: no prompts, the right exit codes,
-data on stdout, valid `--json`, help with examples. Its rules come from [clig.dev](https://clig.dev) and the
-[AXI principles](https://axi.md), with the conflicts between them settled by
-[ADR 0008](docs/adrs/0008-follow-clig-dev-with-axi-on-top.md#decision).
+**Checks a command-line tool against [clig.dev](https://clig.dev) and [AXI](https://axi.md).**
+
+clig.dev is the best-known guide to command-line tools that work well for people. AXI is a set of ten principles for
+tools that work well for AI agents. Both are advice you read. clerical turns the parts a program can check into
+15 rules: it runs your tool, watches what it does, and fails your build when a rule is broken.
+
+```console
+$ clerical check --config clerical.toml -- mytool
+  exit.unknown-flag  mytool         exited 1 with --clerical-no-such-flag; an unknown flag must exit 2
+  exit.unknown-flag  mytool status  exited 1 with --clerical-no-such-flag; an unknown flag must exit 2
+  exit.unknown-flag  mytool items   exited 1 with --clerical-no-such-flag; an unknown flag must exit 2
+3 failures in 15 rules for mytool
+Next:
+  clerical rules exit.unknown-flag --fields id,summary,source --full
+```
+
+Your tool can be written in any language: clerical only sees its output, exit codes and processes.
 
 ## Quick start
 
-In the project whose command you want to check, write a `clerical.toml` that lists what clerical may run
-([Config](#config)), then:
+1. Install it, or run it without installing:
 
-```sh
-nix run github:dafrick/clerical/v0.1.0 -- check --config clerical.toml -- mytool
-```
+   ```sh
+   npx clerical --help                # Node     npm install --save-dev clerical
+   uvx clerical --help                # Python   pip install clerical
+   cargo install --locked clerical    # Rust
+   nix run github:dafrick/clerical/v0.1.0 -- --help
+   ```
 
-Without Nix, `cargo install --locked --git https://github.com/dafrick/clerical --tag v0.1.0` builds it with the Rust
-toolchain you have (edition 2024).
+   It runs on Linux and macOS, on x86-64 and ARM. There is no Windows version.
 
-## Use it in another project
+2. Tell it which commands it may run, in `clerical.toml`. List only ones that are safe to run many times:
 
-Pin a release as a flake input and put it in your development shell, so your checks and your CI run the same version:
+   ```toml
+   [[command]]
+   args = ["status"]
+
+   [[command]]
+   args = ["send"]
+   needs_args = true     # only its --help and its handling of an unknown flag are checked
+   ```
+
+3. Check your tool:
+
+   ```sh
+   clerical check --config clerical.toml -- mytool
+   ```
+
+4. Add that line to your CI. It exits 0 when every rule passes and 1 when one fails.
+
+If you disagree with a rule, turn it off [in the config](#config) with a reason.
+
+## What it checks
+
+clerical covers what shows from outside when a tool runs. Whether help is clear or a default is sensible is still for
+you to judge. `clerical rules` lists every rule.
+
+### AXI
+
+| Principle | Covered | Rules | Left to you |
+|---|---|---|---|
+| 1. Token-efficient output | yes | `out.toon-valid` | |
+| 2. Minimal default schemas | yes | `list.fields` | |
+| 3. Content truncation | in lists | `list.truncate` | detail views |
+| 4. Pre-computed aggregates | totals | `list.totals` | statuses that save a second call |
+| 5. Definitive empty states | yes | `list.empty-state` | |
+| 6. Structured errors and exit codes | mostly | `err.structured`, `exit.unknown-flag`, `input.no-prompt` | naming the valid flags ([planned](https://github.com/dafrick/clerical/issues/2)), changes that are safe to repeat |
+| 7. Ambient context | no | | session hooks, a skill |
+| 8. Content first | mostly | `home.bare-run` | whether the home view shows live data |
+| 9. Contextual disclosure | no | | useful next steps |
+| 10. Consistent way to get help | mostly | `help.example` | a fast, bare `--version` ([planned](https://github.com/dafrick/clerical/issues/5)) |
+
+### clig.dev
+
+| Section | Rules | What they check |
+|---|---|---|
+| The Basics | `exit.success`, `out.stdout-data` | success exits 0; data goes to stdout |
+| Help | `help.example` | `--help` works on every subcommand and has examples |
+| Output | `out.json-valid`, `out.no-ansi` | `--json` prints valid JSON; no color without a terminal or with `NO_COLOR` |
+| Interactivity | `input.no-prompt` | nothing waits for input |
+
+Not checked: most of Errors, Arguments and flags, Subcommands, Robustness, Signals, Configuration and Environment
+variables, and all of Documentation, Future-proofing, Naming, Distribution and Analytics. Much of that needs a person to
+judge; the rest could become [new rules](CONTRIBUTING.md#adding-a-rule).
+
+### Where the two disagree
+
+Some answers had to be chosen, always so that an agent can use the tool:
+
+| Question | clig.dev | AXI | clerical |
+|---|---|---|---|
+| Where do errors go? | stderr | stdout, structured | both: structured on stdout, one line on stderr |
+| What does the bare command show? | short help | live data | a home view, not the help |
+| May it prompt? | yes, in a terminal | no | no, never |
+
+clerical adds one rule of its own: `proc.no-leftover`, no process is still running once your tool is done. The
+reasoning is in [ADR 0008](docs/adrs/0008-follow-clig-dev-with-axi-on-top.md#decision).
+
+clerical is an independent project, not made or endorsed by the authors of either guide.
+
+## Use it in your project
+
+Pin an exact version. A new version can add rules, so an update can fail a check that passed before;
+[CHANGELOG.md](CHANGELOG.md) names every new rule.
+
+- **npm:** `npm install --save-dev --save-exact clerical`
+- **PyPI:** `clerical==0.1.0` in your development dependencies
+- **Nix:** as a flake input
 
 ```nix
 {
@@ -36,47 +124,9 @@ Pin a release as a flake input and put it in your development shell, so your che
 }
 ```
 
-`overlays.default` adds `pkgs.clerical` instead, if you prefer an overlay. Then make
-`clerical check --config clerical.toml -- <your command>` one of your project's checks.
+`overlays.default` adds `pkgs.clerical`, if you prefer an overlay.
 
-A new version may add or tighten rules, so your check can fail after an update: [CHANGELOG.md](CHANGELOG.md) names each
-such rule. Fix your tool, or turn the rule off in the config with a reason.
-
-## Usage
-
-```sh
-clerical check --config clerical.toml -- mytool
-clerical check --config clerical.toml --json -- ./target/debug/mytool --verbose
-clerical rules               # every rule: ID, level, summary
-```
-
-`clerical --help` and `clerical <command> --help` show every flag. The words after `--` are the command; clerical
-adds its arguments after them.
-
-`check` runs the command many times: bare, with `--help`, `--json`, an unknown flag, and each subcommand the
-config lists. It runs each once without a terminal (stdin is an open, empty pipe, so a command that waits for
-input hangs until the timeout) and, where a rule needs it, once in a pseudo-terminal with `NO_COLOR=1`. Every
-run starts in a new session; in a pseudo-terminal, that terminal is its controlling terminal, so a prompt on
-`/dev/tty` (as password prompts do) hangs too. Any run that does not end before the timeout fails
-`input.no-prompt`, whichever rule made it. Every run gets `TERM=xterm-256color` and no other color variables.
-
-After the checks it runs the teardown, then fails `proc.no-leftover` for any process still running from a run:
-one in a run's session or process group, or one that carries the run's marker variable (`CLERICAL_RUN`). It
-then stops them. Limits: a process that leaves the session and clears its environment (a double fork into a
-new session with `env -i`), or one that a service manager such as systemd starts, is not found; the teardown
-must stop those. Finding processes reads `/proc`, so on other systems
-the rule fails with "unsupported platform"; turn it off there with a reason.
-
-### Output and exit codes
-
-clerical follows the rules it checks. In a terminal it prints text; otherwise TOON; with `--json`, JSON (the
-stable format). The failures are a list with `rule`, `command` and `message` by default; `--fields` adds `level`
-and `source`, and `--full` stops long messages being cut. With failures, the output also has an `error` field
-and stderr has one line. An error has `message` and `hint`, and `detail` when there is more (for a usage error,
-clap's tip and usage lines). It exits 0 when every rule that is on passed, 1 when one failed or the config or the
-command could not be used, and 2 for a usage error.
-
-### Config
+## Config
 
 A TOML file. Keys without a default are required in their table; unknown keys are an error.
 
@@ -106,20 +156,42 @@ empty_text = "0 results"                   # what an empty list must say (defaul
 "home.bare-run" = "the placeholder has no home view yet"
 ```
 
-The bare command is always checked.
+The bare command is always checked. Leave out `[[list]]` if your tool prints no lists: the `list.*` rules then have
+nothing to check.
 
-## Rules
+## Output and exit codes
 
-Every rule left on blocks; there are no warnings. `clerical rules` lists them, and
-`clerical rules --fields id,level,source --full` adds where each comes from (a clig.dev section, an
-[AXI principle](https://axi.md) by its number, or ADR 0008).
+clerical follows the rules it checks. In a terminal it prints text, otherwise [TOON](https://toonformat.dev), and with
+`--json` JSON, which is the stable format for scripts.
 
-A rule is missing? Open an issue with the "New rule" template, or add it: [CONTRIBUTING.md](CONTRIBUTING.md#adding-a-rule).
+| Exit code | Meaning |
+|---|---|
+| 0 | every rule that is on passed |
+| 1 | a rule failed, or the config or the command could not be used |
+| 2 | clerical was called wrongly |
+
+Each failure has a `rule`, a `command` and a `message`. `--fields` adds `level` and `source`; `--full` stops long messages
+being cut.
+
+## How it runs your tool
+
+- **What it runs:** the bare command and each listed subcommand, with `--help`, with `--json`, and with a flag that does
+  not exist; lists also with `--fields` and `--full`. It adds these after the words you give behind `--`.
+- **How often:** each different run once without a terminal and, where a rule needs it, once in a pseudo-terminal with
+  `NO_COLOR=1`. A run that does not end before the timeout fails `input.no-prompt`.
+- **Prompts:** stdin is open but empty, and the pseudo-terminal is the run's controlling terminal, so a prompt hangs even
+  when it asks on `/dev/tty`, as password prompts do.
+- **Leftovers:** after the checks it runs your `teardown`, then looks for processes still running from any run, fails
+  `proc.no-leftover` for them and stops them. It cannot find one that started a new session and cleared its
+  environment, or one that a service manager such as systemd started; your teardown must stop those.
+- **On macOS:** `proc.no-leftover` needs Linux and fails with "unsupported platform". Turn it off there with a reason.
+
+clerical runs your tool for real, as you. Read a config before you run it, as you would a script.
 
 ## More
 
-- Work on clerical: [CONTRIBUTING.md](CONTRIBUTING.md).
-- Why it is the way it is: the records in [`docs/adrs/`](docs/adrs/).
+- Work on clerical, or add a rule: [CONTRIBUTING.md](CONTRIBUTING.md).
+- Ask for a rule: open an issue with the "New rule" template.
+- Why it is the way it is: [`docs/adrs/`](docs/adrs/).
 - Report a security problem: [SECURITY.md](SECURITY.md).
-- Licence: [Apache-2.0](LICENSE). clerical began as a module of
-  [herdr-voice](https://github.com/dafrick/herdr-voice).
+- Licence: [Apache-2.0](LICENSE). clerical began as a module of [herdr-voice](https://github.com/dafrick/herdr-voice).

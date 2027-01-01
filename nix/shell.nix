@@ -6,6 +6,11 @@
   pnpm,
   just,
   cargo-deny,
+  cargo-zigbuild,
+  zig,
+  zip,
+  uv,
+  python3,
   gitleaks,
   zizmor,
   lefthook,
@@ -26,6 +31,12 @@ mkShell {
     zizmor
     lefthook
     openspec
+    # Build, try out and publish the packages for npm and PyPI (scripts/dist.ts, scripts/release.ts).
+    cargo-zigbuild
+    zig
+    zip
+    uv
+    python3
     git
     # Creates the GitHub release (scripts/release.ts).
     gh

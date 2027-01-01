@@ -35,8 +35,6 @@ allow = [
 confidence-threshold = 0.93
 # The list is an allow-list for crates we may add, so an entry no crate uses yet is fine.
 unused-allowed-license = "allow"
-# Our own crate (publish = false) is checked too.
-private = { ignore = false }
 
 [bans]
 # Several versions of one crate are common and not a policy problem.

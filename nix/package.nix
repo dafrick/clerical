@@ -26,7 +26,7 @@ rustPlatform.buildRustPackage {
   doCheck = stdenv.hostPlatform.isLinux;
 
   meta = {
-    description = "Checks that a command-line tool behaves well for people and agents";
+    description = "Checks a command-line tool against clig.dev and the AXI principles";
     homepage = "https://github.com/dafrick/clerical";
     license = lib.licenses.asl20;
     mainProgram = "clerical";

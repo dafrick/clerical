@@ -23,7 +23,7 @@ What a rule must be is [ADR 0009](docs/adrs/0009-general-blocking-rules-with-sta
    `cx.finding(…)` for each way it failed.
 5. **Itself.** clerical must pass the rule too: `just cli-check`.
 6. **Change log.** Name the rule under `## Unreleased` in [CHANGELOG.md](CHANGELOG.md): consumers look there when an
-   update turns their check red.
+   update turns their check red. Put it in the README's tables under "What it checks" too.
 
 A rule that needs to know something about the checked tool gets a key in the config (`src/config.rs`), described in the
 README. Choose the ID with care: it can't be changed later.
@@ -54,9 +54,10 @@ What a version number promises is [ADR 0010](docs/adrs/0010-release-tagged-versi
 1. In a pull request, set the version in `Cargo.toml`, run `cargo check` so `Cargo.lock` follows, and rename
    `## Unreleased` in [CHANGELOG.md](CHANGELOG.md) to `## <version>`. That section is the text of the release. Update the
    version in the README's examples.
-2. After the merge, `just release-publish` on `main` shows what would be published.
+2. After the merge, `just release-publish` on `main` shows where it would be published.
 3. Tag the merge commit and push the tag: `git tag -m "clerical X.Y.Z" vX.Y.Z && git push origin vX.Y.Z`. `release.yml`
-   runs every check at the tag, waits for the owner's approval in the `release` environment, and creates the release.
+   runs every check at the tag, waits for the owner's approval in the `release` environment, and publishes to crates.io,
+   PyPI, npm and GitHub. If it stops halfway, run it again: it skips what is there.
 
 Tag only a commit whose CI on `main` is green: a tag can't be moved or used again, so if the checks fail at the tag, that
 version is lost and the fix gets the next number.
@@ -69,6 +70,9 @@ Set by the owner, or by an agent with a short grant:
   check `required`;
 - ruleset on tags `v*`: no update or deletion;
 - environment `release`: the owner as required reviewer, tags `v*` only;
+- on crates.io, npm and PyPI: a trusted publisher for the package `clerical` with this repository, the workflow
+  `release.yml` and the environment `release`; on npm with direct publishing allowed. crates.io and npm need a first
+  version before they let you set one, so that one is published by hand, from the tag;
 - on: private vulnerability reporting, Dependabot security updates, secret scanning with push protection, immutable
   releases.
 
@@ -87,8 +91,8 @@ Every task is a `just` recipe (ADR 0004); `just help` lists them.
 - The pre-push hook runs every check but lets a Proposed ADR through. Never skip it (`--no-verify`, `LEFTHOOK=0`), and
   never push to find out whether CI passes. When CI fails on something that passed locally, treat it as a bug, not
   something to rerun until green.
-- `just flake-build` is not in `just check`, since it builds everything again: run it when you change `nix/`,
-  `flake.nix`, the dependencies or the fixture. CI always runs it.
+- `just flake-build` and `just dist-verify` are not in `just check`, since they build everything again: run them when you
+  change `nix/`, `flake.nix`, the dependencies, the fixture or `scripts/dist.ts`. CI always runs them.
 - A new check is a script in `scripts/check/` with a test that holds a failing example, and a `*-check` recipe in
   `check_steps` (`justfile`). It prints each problem as `file:line: rule: message`.
 - A workflow job runs one `nix develop -c just <recipe>` and nothing else (ADR 0006), and goes into the `needs:` list of
