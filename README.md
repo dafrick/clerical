@@ -20,30 +20,30 @@
 ## What it checks
 
 | A good command-line tool | clig.dev | AXI | clerical |
-|---|:---:|:---:|---|
+|---|---|---|---|
 | **Exit codes** |  |  |  |
-| Success exits 0 | [Basics](https://clig.dev/#the-basics) | 6 | ✅ `exit.success` |
-| An unknown flag exits 2 |  | 6 | ✅ `exit.unknown-flag` |
+| Success exits 0 | [Basics](https://clig.dev/#the-basics) | 6. Structured errors & exit codes | ✅ `exit.success` |
+| An unknown flag exits 2 |  | 6. Structured errors & exit codes | ✅ `exit.unknown-flag` |
 | **Output** |  |  |  |
-| Data goes to stdout | [Basics](https://clig.dev/#the-basics) | 6 | ✅ `out.stdout-data` |
+| Data goes to stdout | [Basics](https://clig.dev/#the-basics) | 6. Structured errors & exit codes | ✅ `out.stdout-data` |
 | `--json` prints valid JSON | [Output](https://clig.dev/#output) |  | ✅ `out.json-valid` |
-| Piped output is [TOON](https://toonformat.dev), which costs agents fewer tokens |  | 1 | ✅ `out.toon-valid` |
+| Piped output is [TOON](https://toonformat.dev), which costs agents fewer tokens |  | 1. Token-efficient output | ✅ `out.toon-valid` |
 | No color when piped or with `NO_COLOR` | [Output](https://clig.dev/#output) |  | ✅ `out.no-ansi` |
 | **Errors and input** |  |  |  |
-| Errors say what failed, in a fixed format ¹ | [Errors](https://clig.dev/#errors) | 6 | ✅ `err.structured` |
-| Never stops to ask a question ¹ | [Interactivity](https://clig.dev/#interactivity) | 6 | ✅ `input.no-prompt` |
+| Errors say what failed, in a fixed format ¹ | [Errors](https://clig.dev/#errors) | 6. Structured errors & exit codes | ✅ `err.structured` |
+| Never stops to ask a question ¹ | [Interactivity](https://clig.dev/#interactivity) | 6. Structured errors & exit codes | ✅ `input.no-prompt` |
 | **Finding your way** |  |  |  |
-| Every subcommand has `--help` with examples | [Help](https://clig.dev/#help) | 10 | ✅ `help.example` |
-| The bare command shows where things stand ¹ | [Help](https://clig.dev/#help) | 8 | ✅ `home.bare-run` |
+| Every subcommand has `--help` with examples | [Help](https://clig.dev/#help) | 10. Consistent way to get help | ✅ `help.example` |
+| The bare command shows where things stand ¹ | [Help](https://clig.dev/#help) | 8. Content first | ✅ `home.bare-run` |
 | **Lists** |  |  |  |
-| A few fields per item, more with `--fields` |  | 2 | ✅ `list.fields` |
-| Long text is cut, `--full` shows it all |  | 3 | ✅ `list.truncate` |
-| The total is included |  | 4 | ✅ `list.totals` |
-| An empty list says "0 results" |  | 5 | ✅ `list.empty-state` |
+| A few fields per item, more with `--fields` |  | 2. Minimal default schemas | ✅ `list.fields` |
+| Long text is cut, `--full` shows it all |  | 3. Content truncation | ✅ `list.truncate` |
+| The total is included |  | 4. Pre-computed aggregates | ✅ `list.totals` |
+| An empty list says "0 results" |  | 5. Definitive empty states | ✅ `list.empty-state` |
 | **Cleaning up** |  |  |  |
 | No process is left running |  |  | ✅ `proc.no-leftover` |
 
-The AXI column has the number of the principle. An empty cell means that guide doesn't ask for it.
+An empty cell means that guide doesn't ask for it.
 
 ¹ Here the two guides differ, and clerical picks what works for both people and agents:
 
@@ -56,21 +56,21 @@ The AXI column has the number of the principle. An empty cell means that guide d
 ### Not checked yet
 
 | A good command-line tool | clig.dev | AXI | clerical |
-|---|:---:|:---:|---|
-| An unknown flag's error names the valid ones | [Help](https://clig.dev/#help) | 6 | [planned](https://github.com/dafrick/clerical/issues/2) |
-| `--version` prints just the version, fast | [Arguments](https://clig.dev/#arguments-and-flags) | 10 | [planned](https://github.com/dafrick/clerical/issues/5) |
+|---|---|---|---|
+| An unknown flag's error names the valid ones | [Help](https://clig.dev/#help) | 6. Structured errors & exit codes | [planned](https://github.com/dafrick/clerical/issues/2) |
+| `--version` prints just the version, fast | [Arguments](https://clig.dev/#arguments-and-flags) | 10. Consistent way to get help | [planned](https://github.com/dafrick/clerical/issues/5) |
 | `--json` carries no hints, only data |  |  | [planned](https://github.com/dafrick/clerical/issues/3) |
 | A closed pipe (`\| head`) is not an error |  |  | [planned](https://github.com/dafrick/clerical/issues/4) |
-| Suggests what to run next | [Output](https://clig.dev/#output) | 9 | no |
-| Shows the state of things without a second call | [Output](https://clig.dev/#output) | 4 | no |
-| Running a command twice does no harm | [Robustness](https://clig.dev/#robustness-guidelines) | 6 | no |
+| Suggests what to run next | [Output](https://clig.dev/#output) | 9. Contextual disclosure | no |
+| Shows the state of things without a second call | [Output](https://clig.dev/#output) | 4. Pre-computed aggregates | no |
+| Running a command twice does no harm | [Robustness](https://clig.dev/#robustness-guidelines) | 6. Structured errors & exit codes | no |
 | Asks for a flag like `--force` before doing damage | [Arguments](https://clig.dev/#arguments-and-flags) |  | no |
 | Flags have full names, and the usual ones | [Arguments](https://clig.dev/#arguments-and-flags) |  | no |
 | Takes no secrets in flags or environment variables | [Arguments](https://clig.dev/#arguments-and-flags), [Environment](https://clig.dev/#environment-variables) |  | no |
 | Responds at once and shows progress | [Robustness](https://clig.dev/#robustness-guidelines) |  | no |
 | Ctrl-C stops it right away | [Signals](https://clig.dev/#signals) |  | no |
 | Settings are where people expect them | [Configuration](https://clig.dev/#configuration) |  | no |
-| Tells agents about itself when a session starts |  | 7 | no |
+| Tells agents about itself when a session starts |  | 7. Ambient context | no |
 | Good docs, names, packaging and upgrades; no tracking without consent | [Documentation](https://clig.dev/#documentation), [Naming](https://clig.dev/#naming), [Distribution](https://clig.dev/#distribution), [Future-proofing](https://clig.dev/#future-proofing), [Analytics](https://clig.dev/#analytics) |  | no |
 
 These are the main points, not every line of both guides. Much of it needs a person to judge. Think a program could check it? [Add the rule](CONTRIBUTING.md#adding-a-rule), or
