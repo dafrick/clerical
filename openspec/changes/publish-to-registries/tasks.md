@@ -7,7 +7,7 @@
 ## 2. README
 
 - [x] 2.1 Say what clerical covers of clig.dev and AXI; verify `docs-check` fails when a rule is not named
-- [ ] 2.2 The owner reviews the README
+- [x] 2.2 The owner reviews the README
 
 ## 3. First release
 
