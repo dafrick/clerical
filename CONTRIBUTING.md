@@ -23,7 +23,7 @@ What a rule must be is [ADR 0009](docs/adrs/0009-general-blocking-rules-with-sta
    `cx.finding(…)` for each way it failed.
 5. **Itself.** clerical must pass the rule too: `just cli-check`.
 6. **Change log.** Name the rule under `## Unreleased` in [CHANGELOG.md](CHANGELOG.md): consumers look there when an
-   update turns their check red. Put it in the README's tables under "What it checks" too.
+   update turns their check red. Move it to the README's table of what clerical checks too.
 
 A rule that needs to know something about the checked tool gets a key in the config (`src/config.rs`), described in the
 README. Choose the ID with care: it can't be changed later.

@@ -1,113 +1,95 @@
-# clerical
+<h1 align="center">clerical</h1>
 
-**Checks a command-line tool against [clig.dev](https://clig.dev) and [AXI](https://axi.md).**
+<p align="center">
+  <a href="https://github.com/dafrick/clerical/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/dafrick/clerical/ci.yml?branch=main&label=CI" alt="CI status on main" /></a>
+  <img src="https://img.shields.io/badge/platform-Linux%20%7C%20macOS-informational" alt="platforms: Linux and macOS" />
+  <a href="https://github.com/dafrick/clerical/blob/main/LICENSE"><img src="https://img.shields.io/github/license/dafrick/clerical" alt="license: Apache-2.0" /></a>
+</p>
 
-clig.dev is the best-known guide to command-line tools that work well for people. AXI is a set of ten principles for
-tools that work well for AI agents. Both are advice you read. clerical turns the parts a program can check into
-15 rules: it runs your tool, watches what it does, and fails your build when a rule is broken.
+<p align="center">
+  <a href="#what-it-checks">What it checks</a> · <a href="#install">Install</a> · <a href="#use-it">Use it</a> · <a href="#config">Config</a> · <a href="#docs">Docs</a>
+</p>
 
-```console
-$ clerical check --config clerical.toml -- mytool
-  exit.unknown-flag  mytool         exited 1 with --clerical-no-such-flag; an unknown flag must exit 2
-  exit.unknown-flag  mytool status  exited 1 with --clerical-no-such-flag; an unknown flag must exit 2
-  exit.unknown-flag  mytool items   exited 1 with --clerical-no-such-flag; an unknown flag must exit 2
-3 failures in 15 rules for mytool
-Next:
-  clerical rules exit.unknown-flag --fields id,summary,source --full
-```
+---
 
-Your tool can be written in any language: clerical only sees its output, exit codes and processes.
+# Is your command-line tool good for people and agents?
 
-## Quick start
-
-1. Install it, or run it without installing:
-
-   ```sh
-   npx clerical --help                # Node     npm install --save-dev clerical
-   uvx clerical --help                # Python   pip install clerical
-   cargo install --locked clerical    # Rust
-   nix run github:dafrick/clerical/v0.1.0 -- --help
-   ```
-
-   It runs on Linux and macOS, on x86-64 and ARM. There is no Windows version.
-
-2. Tell it which commands it may run, in `clerical.toml`. List only ones that are safe to run many times:
-
-   ```toml
-   [[command]]
-   args = ["status"]
-
-   [[command]]
-   args = ["send"]
-   needs_args = true     # only its --help and its handling of an unknown flag are checked
-   ```
-
-3. Check your tool:
-
-   ```sh
-   clerical check --config clerical.toml -- mytool
-   ```
-
-4. Add that line to your CI. It exits 0 when every rule passes and 1 when one fails.
-
-If you disagree with a rule, turn it off [in the config](#config) with a reason.
+**clerical runs your tool and checks it against [clig.dev](https://clig.dev), the guide to command lines for people, and
+[AXI](https://axi.md), ten principles for command lines that agents use.** It works with a tool in any language.
 
 ## What it checks
 
-clerical covers what shows from outside when a tool runs. Whether help is clear or a default is sensible is still for
-you to judge. `clerical rules` lists every rule.
+| A good command-line tool | clig.dev | AXI | clerical |
+|---|:---:|:---:|---|
+| **Exit codes** |  |  |  |
+| Success exits 0 | [Basics](https://clig.dev/#the-basics) | 6 | ✅ `exit.success` |
+| An unknown flag exits 2 |  | 6 | ✅ `exit.unknown-flag` |
+| **Output** |  |  |  |
+| Data goes to stdout | [Basics](https://clig.dev/#the-basics) | 6 | ✅ `out.stdout-data` |
+| `--json` prints valid JSON | [Output](https://clig.dev/#output) |  | ✅ `out.json-valid` |
+| Piped output is [TOON](https://toonformat.dev), which costs agents fewer tokens |  | 1 | ✅ `out.toon-valid` |
+| No color when piped or with `NO_COLOR` | [Output](https://clig.dev/#output) |  | ✅ `out.no-ansi` |
+| **Errors and input** |  |  |  |
+| Errors say what failed, in a fixed format ¹ | [Errors](https://clig.dev/#errors) | 6 | ✅ `err.structured` |
+| Never stops to ask a question ¹ | [Interactivity](https://clig.dev/#interactivity) | 6 | ✅ `input.no-prompt` |
+| **Finding your way** |  |  |  |
+| Every subcommand has `--help` with examples | [Help](https://clig.dev/#help) | 10 | ✅ `help.example` |
+| The bare command shows where things stand ¹ | [Help](https://clig.dev/#help) | 8 | ✅ `home.bare-run` |
+| **Lists** |  |  |  |
+| A few fields per item, more with `--fields` |  | 2 | ✅ `list.fields` |
+| Long text is cut, `--full` shows it all |  | 3 | ✅ `list.truncate` |
+| The total is included |  | 4 | ✅ `list.totals` |
+| An empty list says "0 results" |  | 5 | ✅ `list.empty-state` |
+| **Cleaning up** |  |  |  |
+| No process is left running |  |  | ✅ `proc.no-leftover` |
 
-### AXI
+The AXI column has the number of the principle. An empty cell means that guide doesn't ask for it.
 
-| Principle | Covered | Rules | Left to you |
+¹ Here the two guides differ, and clerical picks what works for both people and agents:
+
+| | clig.dev | AXI | clerical wants |
 |---|---|---|---|
-| 1. Token-efficient output | yes | `out.toon-valid` | |
-| 2. Minimal default schemas | yes | `list.fields` | |
-| 3. Content truncation | in lists | `list.truncate` | detail views |
-| 4. Pre-computed aggregates | totals | `list.totals` | statuses that save a second call |
-| 5. Definitive empty states | yes | `list.empty-state` | |
-| 6. Structured errors and exit codes | mostly | `err.structured`, `exit.unknown-flag`, `input.no-prompt` | naming the valid flags ([planned](https://github.com/dafrick/clerical/issues/2)), changes that are safe to repeat |
-| 7. Ambient context | no | | session hooks, a skill |
-| 8. Content first | mostly | `home.bare-run` | whether the home view shows live data |
-| 9. Contextual disclosure | no | | useful next steps |
-| 10. Consistent way to get help | mostly | `help.example` | a fast, bare `--version` ([planned](https://github.com/dafrick/clerical/issues/5)) |
+| Errors | on stderr | on stdout, structured | both: structured on stdout, one line on stderr |
+| Questions | fine in a terminal | never | never |
+| The bare command | short help | live data | a status view, not the help |
 
-### clig.dev
+### Not checked yet
 
-| Section | Rules | What they check |
+| A good command-line tool | clig.dev | AXI | clerical |
+|---|:---:|:---:|---|
+| An unknown flag's error names the valid ones | [Help](https://clig.dev/#help) | 6 | [planned](https://github.com/dafrick/clerical/issues/2) |
+| `--version` prints just the version, fast | [Arguments](https://clig.dev/#arguments-and-flags) | 10 | [planned](https://github.com/dafrick/clerical/issues/5) |
+| `--json` carries no hints, only data |  |  | [planned](https://github.com/dafrick/clerical/issues/3) |
+| A closed pipe (`\| head`) is not an error |  |  | [planned](https://github.com/dafrick/clerical/issues/4) |
+| Suggests what to run next | [Output](https://clig.dev/#output) | 9 | no |
+| Shows the state of things without a second call | [Output](https://clig.dev/#output) | 4 | no |
+| Running a command twice does no harm | [Robustness](https://clig.dev/#robustness-guidelines) | 6 | no |
+| Asks for a flag like `--force` before doing damage | [Arguments](https://clig.dev/#arguments-and-flags) |  | no |
+| Flags have full names, and the usual ones | [Arguments](https://clig.dev/#arguments-and-flags) |  | no |
+| Takes no secrets in flags or environment variables | [Arguments](https://clig.dev/#arguments-and-flags) |  | no |
+| Responds at once and shows progress | [Robustness](https://clig.dev/#robustness-guidelines) |  | no |
+| Ctrl-C stops it right away | [Signals](https://clig.dev/#signals) |  | no |
+| Settings are where people expect them | [Configuration](https://clig.dev/#configuration) |  | no |
+| Tells agents about itself when a session starts |  | 7 | no |
+| Good docs, names, packaging and upgrades; no tracking without consent | [the last sections](https://clig.dev/#documentation) |  | no |
+
+Much of this needs a person to judge. Think a program could check it? [Add the rule](CONTRIBUTING.md#adding-a-rule), or
+[ask for it](https://github.com/dafrick/clerical/issues/new/choose).
+
+## Install
+
+| With | Try it | Add it to a project |
 |---|---|---|
-| The Basics | `exit.success`, `out.stdout-data` | success exits 0; data goes to stdout |
-| Help | `help.example` | `--help` works on every subcommand and has examples |
-| Output | `out.json-valid`, `out.no-ansi` | `--json` prints valid JSON; no color without a terminal or with `NO_COLOR` |
-| Interactivity | `input.no-prompt` | nothing waits for input |
+| Node | `npx clerical` | `npm install --save-dev --save-exact clerical` |
+| Python | `uvx clerical` | `pip install clerical==0.1.0` |
+| Rust | | `cargo install --locked clerical@0.1.0` |
+| Nix | `nix run github:dafrick/clerical/v0.1.0` | as a flake input, below |
 
-No rule comes from the other sections yet: Errors, Arguments and flags, Subcommands, Robustness, Signals, Configuration,
-Environment variables, Documentation, Future-proofing, Naming, Distribution and Analytics. Much of that needs a person to
-judge; the rest could become [new rules](CONTRIBUTING.md#adding-a-rule).
+It runs on Linux and macOS, not on Windows. Pin the version: a new one can add rules, and then a check that passed can
+fail. The [change log](CHANGELOG.md) names every new rule.
 
-### Where the two disagree
-
-Some answers had to be chosen, always so that an agent can use the tool:
-
-| Question | clig.dev | AXI | clerical |
-|---|---|---|---|
-| Where do errors go? | stderr | stdout, structured | both: structured on stdout, one line on stderr |
-| What does the bare command show? | short help | live data | a home view, not the help |
-| May it prompt? | yes, in a terminal | no | no, never |
-
-clerical adds one rule of its own: `proc.no-leftover`, no process is still running once your tool is done. The
-reasoning is in [ADR 0008](docs/adrs/0008-follow-clig-dev-with-axi-on-top.md#decision).
-
-clerical is an independent project, not made or endorsed by the authors of either guide.
-
-## Use it in your project
-
-Pin an exact version. A new version can add rules, so an update can fail a check that passed before;
-[CHANGELOG.md](CHANGELOG.md) names every new rule.
-
-- **npm:** `npm install --save-dev --save-exact clerical`
-- **PyPI:** `clerical==0.1.0` in your development dependencies
-- **Nix:** as a flake input
+<details>
+<summary>Nix flake input</summary>
 
 ```nix
 {
@@ -126,7 +108,56 @@ Pin an exact version. A new version can add rules, so an update can fail a check
 
 `overlays.default` adds `pkgs.clerical`, if you prefer an overlay.
 
+</details>
+
+## Use it
+
+1. List the commands clerical may run in `clerical.toml`. It runs them for real and many times, so list only safe ones:
+
+   ```toml
+   [[command]]
+   args = ["status"]
+
+   [[command]]
+   args = ["send"]
+   needs_args = true     # checks only its --help and what it does with an unknown flag
+   ```
+
+2. Check your tool, here and in your CI:
+
+   ```console
+   $ clerical check --config clerical.toml -- mytool
+     list.totals  mytool items  --json has no total: no number at /total
+   1 failure in 15 rules for mytool
+   Next:
+     clerical rules list.totals --fields id,summary,source --full
+   ```
+
+3. Fix what it finds. If you disagree with a rule, turn it off with a reason:
+
+   ```toml
+   [off]
+   "home.bare-run" = "the home view comes with version 2"
+   ```
+
+It exits 0 when every rule passes, 1 when one fails, and 2 when clerical itself was called wrongly. For scripts, `--json`
+is the stable format.
+
 ## Config
+
+To check lists too, say which commands print them and where the items are:
+
+```toml
+[[list]]
+args = ["items"]                  # prints a list with items in it
+empty_args = ["items", "none"]    # prints an empty one
+items = "/items"                  # where the list is in the --json output
+total = "/total"                  # and the total
+fields = ["id", "title"]          # fields to ask for with --fields
+```
+
+<details>
+<summary>Every setting</summary>
 
 A TOML file. Keys without a default are required in their table; unknown keys are an error.
 
@@ -159,21 +190,10 @@ empty_text = "0 results"                   # what an empty list must say (defaul
 The bare command is always checked. Leave out `[[list]]` if your tool prints no lists: the `list.*` rules then have
 nothing to check.
 
-## Output and exit codes
+</details>
 
-clerical follows the rules it checks. In a terminal it prints text, otherwise [TOON](https://toonformat.dev), and with
-`--json` JSON, which is the stable format for scripts.
-
-| Exit code | Meaning |
-|---|---|
-| 0 | every rule that is on passed |
-| 1 | a rule failed, or the config or the command could not be used |
-| 2 | clerical was called wrongly |
-
-Each failure has a `rule`, a `command` and a `message`. `--fields` adds `level` and `source`; `--full` stops long messages
-being cut.
-
-## How it runs your tool
+<details>
+<summary>How it runs your tool, and its limits</summary>
 
 - **What it runs:** the bare command and each listed subcommand, with `--help`, with `--json`, and with a flag that does
   not exist; lists also with `--fields` and `--full`. It adds these after the words you give behind `--`.
@@ -186,12 +206,15 @@ being cut.
   environment, or one that a service manager such as systemd started; your teardown must stop those.
 - **On macOS:** `proc.no-leftover` needs Linux and fails with "unsupported platform". Turn it off there with a reason.
 
-clerical runs your tool for real, as you. Read a config before you run it, as you would a script.
+</details>
 
-## More
+clerical runs your tool as you. Read a config before you run it, as you would a script.
 
-- Work on clerical, or add a rule: [CONTRIBUTING.md](CONTRIBUTING.md).
-- Ask for a rule: open an issue with the "New rule" template.
-- Why it is the way it is: [`docs/adrs/`](docs/adrs/).
-- Report a security problem: [SECURITY.md](SECURITY.md).
-- Licence: [Apache-2.0](LICENSE). clerical began as a module of [herdr-voice](https://github.com/dafrick/herdr-voice).
+## Docs
+
+- Changing the code or adding a rule: [CONTRIBUTING.md](CONTRIBUTING.md).
+- Why the rules are what they are: [`docs/adrs/`](docs/adrs/).
+- Reporting a security problem: [SECURITY.md](SECURITY.md).
+
+clerical is independent of both guides; their authors neither made nor endorsed it. It began as a part of
+[herdr-voice](https://github.com/dafrick/herdr-voice).
