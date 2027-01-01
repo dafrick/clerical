@@ -1,3 +1,7 @@
+## Purpose
+
+Defines how other projects get clerical and what a version number promises them.
+
 ## ADDED Requirements
 
 ### Requirement: Another flake can use clerical

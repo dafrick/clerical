@@ -1,3 +1,7 @@
+## Purpose
+
+Defines how the repo is built, checked and approved, so every change meets the same bar locally and in CI.
+
 ## ADDED Requirements
 
 ### Requirement: One environment

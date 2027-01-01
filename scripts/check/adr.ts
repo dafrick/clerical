@@ -1,4 +1,4 @@
-// `just adr-check`: every record in docs/adrs/ follows ADR 0000 and the repo-foundation spec ("ADR check cases").
+// `just adr-check`: every record in docs/adrs/ follows ADR 0000; the cases are in adr.test.ts.
 // Parsing is shared with `just adr-list` (scripts/adr.ts).
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";

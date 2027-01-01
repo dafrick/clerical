@@ -27,13 +27,7 @@ Non-goals: changing any rule; supporting plugins; macOS as a tested platform.
 5. **Rules by area.** `src/rules/<area>.rs` holds the rules whose ID starts with that area. A check returns findings
    without a rule ID, and the runner adds it, so a check cannot report under another rule's name.
 6. **Faults in one table** in `tests/rules.rs`; a test compares it with `clerical rules`.
-7. **Repository settings** (the owner, or an agent with a short grant):
-   - ruleset on `main`: pull request with code-owner review, linear history, no force push or deletion, and the required
-     check `required`;
-   - ruleset on tags `v*`: no update or deletion;
-   - environment `release`: the owner as required reviewer, tags `v*` only;
-   - on: private vulnerability reporting, Dependabot security updates, secret scanning with push protection, immutable
-     releases.
+7. **Repository settings** are listed in CONTRIBUTING.md, "Repository settings".
 
 ## Risks / Trade-offs
 

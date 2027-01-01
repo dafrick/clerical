@@ -43,7 +43,7 @@ README. Choose the ID with care: it can't be changed later.
    (ADR 0003).
 5. **Archive.** A pull request of its own ticks the last task and runs `openspec archive <change> --yes`, which folds
    the spec changes into `openspec/specs/`. `spec-check` fails a change whose tasks are all ticked but that is not
-   archived.
+   archived. A new spec needs a `## Purpose` in its change, or the archived spec fails the check.
 
 OpenSpec is the only planning tool; do not add others.
 
@@ -58,8 +58,19 @@ What a version number promises is [ADR 0010](docs/adrs/0010-release-tagged-versi
 3. Tag the merge commit and push the tag: `git tag -m "clerical X.Y.Z" vX.Y.Z && git push origin vX.Y.Z`. `release.yml`
    runs every check at the tag, waits for the owner's approval in the `release` environment, and creates the release.
 
-The owner sets the repository settings this relies on; they are listed in
-`openspec/changes/add-repo-foundation/design.md`.
+Tag only a commit whose CI on `main` is green: a tag can't be moved or used again, so if the checks fail at the tag, that
+version is lost and the fix gets the next number.
+
+## Repository settings
+
+Set by the owner, or by an agent with a short grant:
+
+- ruleset on `main`: pull request with code-owner review, linear history, no force push or deletion, and the required
+  check `required`;
+- ruleset on tags `v*`: no update or deletion;
+- environment `release`: the owner as required reviewer, tags `v*` only;
+- on: private vulnerability reporting, Dependabot security updates, secret scanning with push protection, immutable
+  releases.
 
 ## Development environment
 
