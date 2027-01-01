@@ -66,14 +66,14 @@ The AXI column has the number of the principle. An empty cell means that guide d
 | Running a command twice does no harm | [Robustness](https://clig.dev/#robustness-guidelines) | 6 | no |
 | Asks for a flag like `--force` before doing damage | [Arguments](https://clig.dev/#arguments-and-flags) |  | no |
 | Flags have full names, and the usual ones | [Arguments](https://clig.dev/#arguments-and-flags) |  | no |
-| Takes no secrets in flags or environment variables | [Arguments](https://clig.dev/#arguments-and-flags) |  | no |
+| Takes no secrets in flags or environment variables | [Arguments](https://clig.dev/#arguments-and-flags), [Environment](https://clig.dev/#environment-variables) |  | no |
 | Responds at once and shows progress | [Robustness](https://clig.dev/#robustness-guidelines) |  | no |
 | Ctrl-C stops it right away | [Signals](https://clig.dev/#signals) |  | no |
 | Settings are where people expect them | [Configuration](https://clig.dev/#configuration) |  | no |
 | Tells agents about itself when a session starts |  | 7 | no |
-| Good docs, names, packaging and upgrades; no tracking without consent | [the last sections](https://clig.dev/#documentation) |  | no |
+| Good docs, names, packaging and upgrades; no tracking without consent | [Documentation](https://clig.dev/#documentation), [Naming](https://clig.dev/#naming), [Distribution](https://clig.dev/#distribution), [Future-proofing](https://clig.dev/#future-proofing), [Analytics](https://clig.dev/#analytics) |  | no |
 
-Much of this needs a person to judge. Think a program could check it? [Add the rule](CONTRIBUTING.md#adding-a-rule), or
+These are the main points, not every line of both guides. Much of it needs a person to judge. Think a program could check it? [Add the rule](CONTRIBUTING.md#adding-a-rule), or
 [ask for it](https://github.com/dafrick/clerical/issues/new/choose).
 
 ## Install
@@ -85,7 +85,7 @@ Much of this needs a person to judge. Think a program could check it? [Add the r
 | Rust | | `cargo install --locked clerical@0.1.0` |
 | Nix | `nix run github:dafrick/clerical/v0.1.0` | as a flake input, below |
 
-It runs on Linux and macOS, not on Windows. Pin the version: a new one can add rules, and then a check that passed can
+It runs on Linux and on macOS 15 or later, not on Windows. Pin the version: a new one can add rules, and then a check that passed can
 fail. The [change log](CHANGELOG.md) names every new rule.
 
 <details>
@@ -140,7 +140,8 @@ fail. The [change log](CHANGELOG.md) names every new rule.
    "home.bare-run" = "the home view comes with version 2"
    ```
 
-It exits 0 when every rule passes, 1 when one fails, and 2 when clerical itself was called wrongly. For scripts, `--json`
+It exits 0 when every rule passes, 1 when one fails or it can't use the config or your tool, and 2 when clerical itself
+was called wrongly. For scripts, `--json`
 is the stable format.
 
 ## Config

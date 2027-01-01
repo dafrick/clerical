@@ -72,7 +72,8 @@ Set by the owner, or by an agent with a short grant:
 - environment `release`: the owner as required reviewer, tags `v*` only;
 - on crates.io, npm and PyPI: a trusted publisher for the package `clerical` with this repository, the workflow
   `release.yml` and the environment `release`; on npm with direct publishing allowed. crates.io and npm need a first
-  version before they let you set one, so that one is published by hand, from the tag;
+  version before they let you set one, so that one is published by hand, from the tag. npm drops a publisher that is
+  not used within two days: set it right before approving the first release that the workflow publishes there.
 - on: private vulnerability reporting, Dependabot security updates, secret scanning with push protection, immutable
   releases.
 
