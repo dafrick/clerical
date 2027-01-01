@@ -3,13 +3,20 @@
 use serde::Serialize;
 
 use crate::config::Config;
-use crate::rules::{self, Context, Problem, RULES};
+use crate::rules::{self, Context, RULES};
 use crate::run::Runner;
 
 #[derive(Serialize)]
 pub struct Off {
     pub rule: String,
     pub reason: String,
+}
+
+/// One way the checked command broke a rule.
+pub struct Problem {
+    pub rule: &'static str,
+    pub command: String,
+    pub message: String,
 }
 
 pub struct Report {
@@ -49,7 +56,12 @@ fn run_rules(config: &Config, runner: &Runner) -> Result<(Vec<Problem>, usize), 
     let mut failures = Vec::new();
     let mut rules_run = 0;
     for rule in RULES.iter().filter(|r| !config.is_off(r.id)) {
-        failures.extend((rule.check)(&mut cx)?);
+        let findings = (rule.check)(&mut cx)?;
+        failures.extend(findings.into_iter().map(|f| Problem {
+            rule: rule.id,
+            command: f.command,
+            message: f.message,
+        }));
         rules_run += 1;
     }
     if config.is_off("proc.no-leftover") {

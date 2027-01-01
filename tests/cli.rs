@@ -1,4 +1,4 @@
-//! clerical's own CLI: it passes its own checks, and its errors and exit codes follow ADR 0004.
+//! clerical's own CLI: it passes its own checks, and its errors and exit codes follow ADR 0008.
 
 use std::path::Path;
 use std::process::{Command, Output};

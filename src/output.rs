@@ -1,4 +1,4 @@
-//! Output per ADR 0004: readable text in a terminal, TOON otherwise, JSON with `--json`; errors structured on
+//! Output per ADR 0008: readable text in a terminal, TOON otherwise, JSON with `--json`; errors structured on
 //! stdout with one line on stderr. clerical never prints color.
 
 use std::io::IsTerminal;
