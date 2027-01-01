@@ -2,13 +2,50 @@
 
 clerical checks that a command-line tool behaves well for people and agents: no prompts, the right exit codes,
 data on stdout, valid `--json`, help with examples. Its rules come from [clig.dev](https://clig.dev) and the
-[AXI principles](https://axi.md), with the conflicts between them settled by ADR 0004. It is general and does not
-depend on anything else in this repo.
+[AXI principles](https://axi.md), with the conflicts between them settled by
+[ADR 0008](docs/adrs/0008-follow-clig-dev-with-axi-on-top.md#decision).
+
+## Quick start
+
+In the project whose command you want to check, write a `clerical.toml` that lists what clerical may run
+([Config](#config)), then:
+
+```sh
+nix run github:dafrick/clerical/v0.1.0 -- check --config clerical.toml -- mytool
+```
+
+Without Nix, `cargo install --locked --git https://github.com/dafrick/clerical --tag v0.1.0` builds it with the Rust
+toolchain you have (edition 2024).
+
+## Use it in another project
+
+Pin a release as a flake input and put it in your development shell, so your checks and your CI run the same version:
+
+```nix
+{
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
+  inputs.clerical.url = "github:dafrick/clerical/v0.1.0";
+  inputs.clerical.inputs.nixpkgs.follows = "nixpkgs";
+
+  outputs = { nixpkgs, clerical, ... }:
+    let pkgs = nixpkgs.legacyPackages.x86_64-linux; in {
+      devShells.x86_64-linux.default = pkgs.mkShell {
+        packages = [ clerical.packages.x86_64-linux.default ];
+      };
+    };
+}
+```
+
+`overlays.default` adds `pkgs.clerical` instead, if you prefer an overlay. Then make
+`clerical check --config clerical.toml -- <your command>` one of your project's checks.
+
+A new version may add or tighten rules, so your check can fail after an update: [CHANGELOG.md](CHANGELOG.md) names each
+such rule. Fix your tool, or turn the rule off in the config with a reason.
 
 ## Usage
 
 ```sh
-clerical check --config clerical.toml -- earful
+clerical check --config clerical.toml -- mytool
 clerical check --config clerical.toml --json -- ./target/debug/mytool --verbose
 clerical rules               # every rule: ID, level, summary
 ```
@@ -27,7 +64,7 @@ After the checks it runs the teardown, then fails `proc.no-leftover` for any pro
 one in a run's session or process group, or one that carries the run's marker variable (`CLERICAL_RUN`). It
 then stops them. Limits: a process that leaves the session and clears its environment (a double fork into a
 new session with `env -i`), or one that a service manager such as systemd starts, is not found; the teardown
-must stop those (for Earful, `earful service stop --now`). Finding processes reads `/proc`, so on other systems
+must stop those. Finding processes reads `/proc`, so on other systems
 the rule fails with "unsupported platform"; turn it off there with a reason.
 
 ### Output and exit codes
@@ -45,7 +82,7 @@ A TOML file. Keys without a default are required in their table; unknown keys ar
 
 ```toml
 timeout = 5                                # seconds a run may take (default 5; more than 0, at most 300)
-teardown = ["earful", "service", "stop", "--now"]   # runs once, after the checks
+teardown = ["mytool", "service", "stop"]   # runs once, after the checks
 
 [[command]]                                # a subcommand clerical may run: read-only, or
 args = ["status"]                          # safe because its args include --dry-run
@@ -75,9 +112,14 @@ The bare command is always checked.
 
 Every rule left on blocks; there are no warnings. `clerical rules` lists them, and
 `clerical rules --fields id,level,source --full` adds where each comes from (a clig.dev section, an
-[AXI principle](https://axi.md) by its number, or [ADR 0004](../../docs/adrs/0004-discoverable-commands.md#decision)).
+[AXI principle](https://axi.md) by its number, or ADR 0008).
+
+A rule is missing? Open an issue with the "New rule" template, or add it: [CONTRIBUTING.md](CONTRIBUTING.md#adding-a-rule).
 
 ## More
 
-- Why it exists: ADR 0004 in [`docs/adrs/`](../../docs/adrs/).
-- How to work on it, and how to add a rule: [CONTRIBUTING.md](CONTRIBUTING.md).
+- Work on clerical: [CONTRIBUTING.md](CONTRIBUTING.md).
+- Why it is the way it is: the records in [`docs/adrs/`](docs/adrs/).
+- Report a security problem: [SECURITY.md](SECURITY.md).
+- Licence: [Apache-2.0](LICENSE). clerical began as a module of
+  [herdr-voice](https://github.com/dafrick/herdr-voice).

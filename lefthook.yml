@@ -1,0 +1,24 @@
+# Git hooks (ADR 0002), through the same `just` recipes CI runs. Install once per clone with `just hook-install`.
+# pre-push runs every check; pre-commit the fast ones. Git exports GIT_DIR and friends to hooks; every command runs
+# through scripts/hook-env, which unsets every GIT_* variable, so no recipe (a fixture `git init` in a test) can reach
+# this repository through them. Both hooks let a Proposed ADR through, so it can be pushed for review; `just check` and
+# CI refuse it until it is decided.
+pre-push:
+  commands:
+    check:
+      run: scripts/hook-env just push-check
+pre-commit:
+  parallel: true
+  commands:
+    fmt-check:
+      run: scripts/hook-env just fmt-check
+    secrets-check:
+      run: scripts/hook-env just secrets-check
+    adr-check:
+      run: scripts/hook-env just adr-check --allow-proposed
+    docs-check:
+      run: scripts/hook-env just docs-check
+    just-check:
+      run: scripts/hook-env just just-check
+    spec-check:
+      run: scripts/hook-env just spec-check

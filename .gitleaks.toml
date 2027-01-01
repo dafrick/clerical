@@ -1,0 +1,6 @@
+# gitleaks settings for secrets-check: gitleaks' default rules, nothing allowed beyond them.
+# A false positive is marked inline on its line with the gitleaks allow marker and a reason (suppress-check).
+title = "clerical"
+
+[extend]
+useDefault = true

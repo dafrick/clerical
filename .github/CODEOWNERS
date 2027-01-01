@@ -1,0 +1,18 @@
+# Code owners (ADR 0003): only the paths the owner approves themself. Every other file has no code owner and
+# merges on the checks and an agent review; there is no default owner, and `docs-check` fails on one.
+# Releases are approved in the `release` environment, not here.
+
+# Workflows, which can publish, and this file.
+/.github/ @dafrick
+
+# The settings of the dependency and secret checks and of the git hooks, which decide what the checks let through.
+# gitleaks reads .gitleaksignore on its own, so one new file could silence the secret scan.
+/deny.toml @dafrick
+/.gitleaks.toml @dafrick
+/.gitleaksignore @dafrick
+/lefthook.yml @dafrick
+
+# Where packages come from and which may run install scripts.
+/pnpm-workspace.yaml @dafrick
+/.npmrc @dafrick
+/.cargo/config.toml @dafrick

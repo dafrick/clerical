@@ -1,28 +1,100 @@
-# Contributing to clerical
+# Contributing
 
-This guide is for anyone who changes clerical, person or agent. The rules for the whole repo (how a change is
-made, commands, conventions) are in the [root CONTRIBUTING.md](../../CONTRIBUTING.md); this file adds what only
-clerical needs.
+This guide is for anyone who changes this repo, person or agent. Like every doc here, it holds only what the code,
+`just help`, `--help` and the [ADRs](docs/adrs/) don't say ([Writing docs](#writing-docs)). How to use clerical is in
+[README.md](README.md).
 
-## Where things are
-
-clerical is a standalone crate with its own `Cargo.lock` and an Apache-2.0 `LICENSE`, so it can move to its own
-repo. `src/rules.rs` holds every rule; `tests/fixtures/fixture-cli` is a small bash CLI that follows every rule,
-and `FIXTURE_FAULT=<fault>` breaks one. `just clerical-build` and `just clerical-test` also work from this folder;
-`just cli-check` runs clerical against itself with [`clerical.toml`](clerical.toml).
+**First build.** Clone the repo, run `nix develop` ([below](#development-environment)), then `just hook-install`,
+`just help` to see every task, and `just check`. It runs every check CI runs and stops at the first failure, naming it.
 
 ## Adding a rule
 
-1. Add a fault to `tests/fixtures/fixture-cli` that breaks only the new rule, and a test in `tests/rules.rs`
-   that expects exactly that rule to fail. Run it; it fails.
-2. Add the rule to `RULES` in `src/rules.rs`: an ID (`area.what`), a level, a source link (a clig.dev section,
-   an AXI principle or ADR 0004), a one-sentence summary and its check. Run the tests; they pass, including
-   `fixture_without_faults_passes_every_rule` and `clerical_passes_its_own_checks`.
+What a rule must be is [ADR 0009](docs/adrs/0009-general-blocking-rules-with-stable-ids.md); where it comes from,
+[ADR 0008](docs/adrs/0008-follow-clig-dev-with-axi-on-top.md). Each step fails until the next one is done:
 
-## Rules
+1. **Plan.** A new rule changes what consumers' checks accept, so it starts as an OpenSpec change
+   ([below](#how-a-change-is-made)) that adds it to the `rules` spec.
+2. **Fixture.** Teach `tests/fixtures/fixture-cli`, a small CLI that follows every rule, to break only the new one when
+   `FIXTURE_FAULT=<fault>` is set.
+3. **Test.** Add a row to `faults!` in `tests/rules.rs`: the fault and the rules it breaks. Run `just test`; it fails.
+4. **Rule.** In the file of its area in `src/rules/`, add a `const` `Rule` (ID `area.what`, level, source link, a
+   one-sentence summary) with its check below it, and list it in `RULES` in `src/rules/mod.rs`. A new area is a new file.
+   The check runs the command through `cx.run`, which never repeats a run another rule made, and returns
+   `cx.finding(…)` for each way it failed.
+5. **Itself.** clerical must pass the rule too: `just cli-check`.
+6. **Change log.** Name the rule under `## Unreleased` in [CHANGELOG.md](CHANGELOG.md): consumers look there when an
+   update turns their check red.
 
-- clerical MUST NOT depend on Earful or any other code in this repo, so it can move to its own repo (ADR 0004).
-- Every rule has an ID, a level, a source link and a passing and a failing fixture CLI in its tests (design 2d).
-- Rules left on block; there are no warnings (ADR 0002).
-- clerical's own CLI passes its own checks.
-- Rules are entries in one registry, not plugins.
+A rule that needs to know something about the checked tool gets a key in the config (`src/config.rs`), described in the
+README. Choose the ID with care: it can't be changed later.
+
+## How a change is made
+
+1. **Propose.** Every change to behaviour, an interface or the repo's rules starts as an OpenSpec change in
+   `openspec/changes/<name>/`: `proposal.md`, `design.md`, spec changes and `tasks.md` (ADR 0001). Fixes that change no
+   behaviour need none.
+2. **Decide.** A decision that reaches beyond the change gets an ADR (ADR 0000); decisions inside the change go in its
+   `design.md`.
+3. **Review.** The change is reviewed before work starts. Every review, of a change or a pull request, checks it
+   against the Accepted ADRs that apply to the changed files (`just adr-list <path>`), and every finding cites the rule
+   it relies on (ADR 0002).
+4. **Apply.** The pull requests that implement the change tick its tasks as they do them. `just check` must pass, the
+   change gets an independent agent review (by an agent that did not write it) with no open findings, and the owner approves it if it touches a path [`.github/CODEOWNERS`](.github/CODEOWNERS) gives them
+   (ADR 0003).
+5. **Archive.** A pull request of its own ticks the last task and runs `openspec archive <change> --yes`, which folds
+   the spec changes into `openspec/specs/`. `spec-check` fails a change whose tasks are all ticked but that is not
+   archived.
+
+OpenSpec is the only planning tool; do not add others.
+
+## Releases
+
+What a version number promises is [ADR 0010](docs/adrs/0010-release-as-a-pinned-flake.md).
+
+1. In a pull request, set the version in `Cargo.toml`, run `cargo check` so `Cargo.lock` follows, and rename
+   `## Unreleased` in [CHANGELOG.md](CHANGELOG.md) to `## <version>`. That section is the text of the release. Update the
+   version in the README's examples.
+2. After the merge, `just release-publish` on `main` shows what would be published.
+3. Tag the merge commit and push the tag: `git tag -m "clerical X.Y.Z" vX.Y.Z && git push origin vX.Y.Z`. `release.yml`
+   runs every check at the tag, waits for the owner's approval in the `release` environment, and creates the release.
+
+The owner sets the repository settings this relies on; they are listed in
+`openspec/changes/add-repo-foundation/design.md`.
+
+## Development environment
+
+Everything runs in one Nix environment, the same one CI uses (ADR 0006); `nix/shell.nix` says what it holds. Install Nix
+with flakes, then `nix develop`, or `direnv allow` once. Without Nix (not checked in CI), install what `nix/shell.nix`
+lists; rustup reads the Rust version from `rust-toolchain.toml`.
+
+The tests need Linux: `proc.no-leftover` reads `/proc`.
+
+## Commands and checks
+
+Every task is a `just` recipe (ADR 0004); `just help` lists them.
+
+- The pre-push hook runs every check but lets a Proposed ADR through. Never skip it (`--no-verify`, `LEFTHOOK=0`), and
+  never push to find out whether CI passes. When CI fails on something that passed locally, treat it as a bug, not
+  something to rerun until green.
+- `just flake-build` is not in `just check`, since it builds everything again: run it when you change `nix/`,
+  `flake.nix`, the dependencies or the fixture. CI always runs it.
+- A new check is a script in `scripts/check/` with a test that holds a failing example, and a `*-check` recipe in
+  `check_steps` (`justfile`). It prints each problem as `file:line: rule: message`.
+- A workflow job runs one `nix develop -c just <recipe>` and nothing else (ADR 0006), and goes into the `needs:` list of
+  the `required` job, the only CI job the `main` ruleset names.
+
+## Writing docs
+
+- Docs hold only what the code, `just help`, `--help` and the ADRs don't already tell you. Point to those instead of
+  restating them.
+- A README leads with what the thing is, then how to install and use it, then the details.
+- Keep docs short, so a code change rarely needs a docs change.
+
+## Conventions
+
+- **Writing:** plain words, short sentences, no jargon and no filler, in docs, specs, ADRs, output and error messages.
+- **Rules are checks:** a mechanical rule gets a blocking check in the same change, using the strongest tool that works
+  (types, then linters, then scripts); judgment calls go to review. Exceptions are inline, with a reason (ADR 0002).
+- **Security:** no secrets in the repo or test data; add dependencies sparingly. Report vulnerabilities
+  privately, as [SECURITY.md](SECURITY.md) explains.
+- **General:** clerical, its docs and its tests name no tool it checks, except as history (ADR 0009).

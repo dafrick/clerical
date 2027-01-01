@@ -1,0 +1,6 @@
+/target/
+/node_modules/
+# Nix and direnv
+/result
+/result-*
+/.direnv/
