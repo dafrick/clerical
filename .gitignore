@@ -1,4 +1,6 @@
 /target/
+# What a release puts on npm and PyPI (just dist-build)
+/dist/
 /node_modules/
 # Nix and direnv
 /result

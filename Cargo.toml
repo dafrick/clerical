@@ -3,9 +3,11 @@ name = "clerical"
 version = "0.1.0"
 edition = "2024"
 license = "Apache-2.0"
-description = "Checks that a command-line tool behaves well for people and agents"
+description = "Checks a command-line tool against clig.dev and the AXI principles"
 repository = "https://github.com/dafrick/clerical"
-publish = false
+keywords = ["cli", "lint", "agents", "testing"]
+categories = ["command-line-utilities", "development-tools::testing"]
+include = ["/src", "/tests", "/clerical.toml", "/README.md", "/CHANGELOG.md", "/LICENSE"]
 
 [dependencies]
 clap = { version = "4.6", features = ["derive"] }

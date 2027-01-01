@@ -1,5 +1,5 @@
 {
-  description = "clerical: checks that a command-line tool behaves well for people and agents";
+  description = "clerical: checks a command-line tool against clig.dev and the AXI principles";
 
   inputs = {
     # Stable channel; Dependabot's `nix` ecosystem proposes newer inputs weekly.

@@ -1,5 +1,6 @@
 # Publishes a release when a `vX.Y.Z` tag is pushed (ADR 0010): every check at the tag first, then, once the owner has
-# approved it in the `release` environment (ADR 0003), the GitHub release with the version's section of CHANGELOG.md.
+# approved it in the `release` environment (ADR 0003), crates.io, PyPI, npm and the GitHub release. No registry token is
+# stored: each registry trusts this file and environment by name, so renaming either breaks publishing.
 name: Release
 
 on:
@@ -40,18 +41,37 @@ jobs:
       - name: Build the flake's checks
         run: nix develop -c just flake-build
 
-  publish:
-    name: publish
-    needs: [check, flake]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    environment: release
-    permissions:
-      contents: write # create the release
+  dist:
+    name: dist (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - name: Build, install and try the packages
+        run: nix develop -c just dist-verify
+
+  publish:
+    name: publish
+    needs: [check, flake, dist]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: release
+    permissions:
+      contents: write # create the release
+      id-token: write # show the registries which workflow this is (trusted publishing)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # release-publish checks that the tag is on main.
+          fetch-depth: 0
       - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
       - name: Publish the release
         run: nix develop -c just release-publish --publish

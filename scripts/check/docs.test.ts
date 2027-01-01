@@ -97,3 +97,11 @@ test("names a broken link with its line", () => {
     "README.md:3: docs.broken-link",
   ]);
 });
+
+test("fails on a rule the README does not name", () => {
+  const root = goodTree();
+  writeTree(root, { "src/rules/exit.rs": 'pub const A: Rule = Rule {\n    id: "exit.new-rule",\n};\n' });
+  assert.deepEqual(rules(root), ["README.md: docs.rule-missing"]);
+  writeTree(root, { "README.md": "`exit.new-rule`\n" });
+  assert.deepEqual(rules(root), []);
+});

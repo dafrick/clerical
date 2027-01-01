@@ -1,6 +1,6 @@
 // `just docs-check`: the repo has its documents, CLAUDE.md is only the pointer, AGENTS.md points to README,
-// CONTRIBUTING, the ADRs and OpenSpec, links in them resolve, and .github/CODEOWNERS has no default owner (ADR 0003).
-import { existsSync, readFileSync } from "node:fs";
+// CONTRIBUTING, the ADRs and OpenSpec, links in them resolve, the README names every rule, and .github/CODEOWNERS has no default owner (ADR 0003).
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { brokenLinks, isLocalLink, markdownLinks, report, repoRelative, repoRoot } from "../lib/repo.ts";
 import type { Problem } from "../lib/repo.ts";
@@ -51,6 +51,18 @@ function checkDocuments(root: string): Problem[] {
   return problems;
 }
 
+/** The README's tables say what clerical covers, so they name every rule in src/rules/. */
+function checkRules(root: string): Problem[] {
+  const dir = join(root, "src", "rules");
+  if (!existsSync(dir)) return [];
+  const readme = existsSync(join(root, "README.md")) ? readFileSync(join(root, "README.md"), "utf8") : "";
+  return readdirSync(dir)
+    .filter((f) => f.endsWith(".rs"))
+    .flatMap((f) => [...readFileSync(join(dir, f), "utf8").matchAll(/^ {4}id: "([a-z.-]+)",$/gm)].map((m) => m[1]))
+    .filter((id) => !readme.includes(`\`${id}\``))
+    .map((id) => ({ file: "README.md", rule: "docs.rule-missing", message: `"What it checks" does not name the rule ${id}` }));
+}
+
 /** Only the owner's paths have a code owner (ADR 0003): no default owner. */
 function checkCodeowners(root: string): Problem[] {
   const problems: Problem[] = [];
@@ -78,7 +90,7 @@ function checkCodeowners(root: string): Problem[] {
 
 /** Every problem with the repo's documents under `root`. */
 export function checkDocs(root: string): Problem[] {
-  return [...checkDocuments(root), ...checkCodeowners(root)];
+  return [...checkDocuments(root), ...checkRules(root), ...checkCodeowners(root)];
 }
 
 if (import.meta.main) report("docs-check", checkDocs(repoRoot));
