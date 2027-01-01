@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { absoluteLinks, launcher, npmManifest, platforms, wheelFiles } from "./dist.ts";
+import { absoluteLinks, launcher, npmManifest, oldestMacOs, packWheel, platforms, wheelFiles } from "./dist.ts";
 
 test("relative links point at the tag; others stay", () => {
   assert.equal(
@@ -28,6 +28,33 @@ test("a wheel's RECORD lists every file with its hash, and WHEEL every tag", () 
   const hash = createHash("sha256").update("bin").digest("base64url");
   assert.equal(record[0], `clerical-1.2.3.data/scripts/clerical,sha256=${hash},3`);
   assert.equal(String(files.get("clerical-1.2.3.dist-info/WHEEL")).match(/^Tag: /gm)?.length, 3);
+});
+
+test("the same files give the same wheel, byte for byte, at any time", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "wheel-"));
+  try {
+    const files = wheelFiles("1.2.3", platforms[0], "# r", "licence", Buffer.from("bin"));
+    packWheel(files, join(dir, "a"), join(dir, "a.whl"));
+    // A zip file holds times in steps of two seconds.
+    await new Promise((r) => setTimeout(r, 2100));
+    packWheel(files, join(dir, "b"), join(dir, "b.whl"));
+    assert.ok(readFileSync(join(dir, "a.whl")).equals(readFileSync(join(dir, "b.whl"))));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("reads the oldest macOS a binary runs on", () => {
+  const b = Buffer.alloc(32 + 8 + 24);
+  b.writeUInt32LE(2, 16);
+  b.writeUInt32LE(0x1b, 32);
+  b.writeUInt32LE(8, 36);
+  b.writeUInt32LE(0x32, 40);
+  b.writeUInt32LE(24, 44);
+  b.writeUInt32LE((11 << 16) | (3 << 8), 52);
+  assert.equal(oldestMacOs(b), "11.3");
+  b.writeUInt32LE(0x1b, 40);
+  assert.equal(oldestMacOs(b), null);
 });
 
 /** Runs the launcher with a fake binary for this machine, or none. */
@@ -61,4 +88,20 @@ test("the launcher says so when it has no binary for the machine", () => {
   const r = launch(null);
   assert.equal(r.status, 1);
   assert.match(r.stderr, /cannot start the binary for/);
+});
+
+test("the launcher passes an interrupt sent only to it on to clerical", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "launch-"));
+  try {
+    writeFileSync(join(dir, "launch.js"), launcher);
+    const bin = join(dir, "bin", `${process.platform}-${process.arch}`);
+    mkdirSync(bin, { recursive: true });
+    writeFileSync(join(bin, "clerical"), "#!/bin/sh\necho ready\nexec sleep 60\n", { mode: 0o755 });
+    const child = spawn("node", [join(dir, "launch.js")], { stdio: ["ignore", "pipe", "inherit"] });
+    await new Promise((r) => child.stdout.once("data", r));
+    child.kill("SIGINT");
+    assert.equal(await new Promise((r) => child.once("exit", r)), 130);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

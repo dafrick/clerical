@@ -1,10 +1,10 @@
-// `just dist-build` and `just dist-check` (ADR 0010): what a release puts on npm and PyPI, in `dist/`.
+// `just dist-build` and `just dist-verify` (ADR 0010): what a release puts on npm and PyPI, in `dist/`.
 //
 // One static binary per platform, cross-compiled here with zig as the linker, so one machine builds them all. npm gets
 // one package with every binary and a small launcher that picks one; PyPI gets one wheel per platform. A wheel is a zip
 // file with a few metadata files, so no Python build tool is needed.
 import { createHash } from "node:crypto";
-import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { cargoVersion } from "./release.ts";
@@ -21,12 +21,15 @@ export interface Platform {
   wheel: string;
 }
 
+/** zig builds for macOS 15 by default; the build fails when that is no longer what the wheels say. */
+const macOs = "15.0";
+
 /** A static musl binary runs on every Linux, so its wheel carries the tags of both glibc and musl systems. */
 export const platforms: Platform[] = [
   { target: "x86_64-unknown-linux-musl", node: "linux-x64", wheel: "manylinux_2_17_x86_64.manylinux2014_x86_64.musllinux_1_1_x86_64" },
   { target: "aarch64-unknown-linux-musl", node: "linux-arm64", wheel: "manylinux_2_17_aarch64.manylinux2014_aarch64.musllinux_1_1_aarch64" },
-  { target: "x86_64-apple-darwin", node: "darwin-x64", wheel: "macosx_10_12_x86_64" },
-  { target: "aarch64-apple-darwin", node: "darwin-arm64", wheel: "macosx_11_0_arm64" },
+  { target: "x86_64-apple-darwin", node: "darwin-x64", wheel: "macosx_15_0_x86_64" },
+  { target: "aarch64-apple-darwin", node: "darwin-arm64", wheel: "macosx_15_0_arm64" },
 ];
 
 /** The README for a registry that does not know the repo: its relative links point at the tag on GitHub. */
@@ -58,9 +61,8 @@ const { constants } = require("node:os");
 const { join } = require("node:path");
 
 const child = spawn(join(__dirname, "bin", process.platform + "-" + process.arch, "clerical"), process.argv.slice(2), { stdio: "inherit" });
-// Ctrl-C reaches clerical from the terminal; what is sent to this process is passed on.
-process.on("SIGINT", () => {});
-for (const signal of ["SIGTERM", "SIGHUP"]) process.on(signal, () => child.kill(signal));
+// Passed on, and waited for. After Ctrl-C clerical gets the signal from the terminal as well, which does no harm.
+for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, () => child.kill(signal));
 child.on("error", (e) => {
   console.error("clerical: cannot start the binary for " + process.platform + "-" + process.arch + ": " + e.message);
   process.exit(1);
@@ -109,6 +111,36 @@ function must(cmd: string, args: string[], cwd: string, env: Record<string, stri
   return r.stdout;
 }
 
+/** The oldest macOS a Mach-O binary runs on, from its build-version load command; null when it has none. */
+export function oldestMacOs(binary: Buffer): string | null {
+  const buildVersion = 0x32;
+  let at = 32;
+  for (let left = binary.readUInt32LE(16); left > 0; left--) {
+    if (binary.readUInt32LE(at) === buildVersion) {
+      const v = binary.readUInt32LE(at + 12);
+      return `${v >>> 16}.${(v >>> 8) & 0xff}`;
+    }
+    at += binary.readUInt32LE(at + 4);
+  }
+  return null;
+}
+
+/**
+ * Packs `files` into the wheel `out`. The same files give the same bytes, whenever it runs: PyPI refuses a file it has
+ * under the same name with another hash, so a release that stopped halfway could not be finished otherwise.
+ */
+export function packWheel(files: Map<string, string | Buffer>, stage: string, out: string): void {
+  const time = new Date("2020-01-01T00:00:00Z");
+  for (const [path, data] of files) {
+    mkdirSync(join(stage, path, ".."), { recursive: true });
+    writeFileSync(join(stage, path), data);
+    chmodSync(join(stage, path), path.includes(".data/scripts/") ? 0o755 : 0o644);
+    utimesSync(join(stage, path), time, time);
+  }
+  // -X: no user IDs or extra times; -D: no folders. The order is that of `files`, the metadata last, as the format asks.
+  must("zip", ["-q", "-X", "-D", out, ...files.keys()], stage, { TZ: "UTC" });
+}
+
 function build(root: string): void {
   const version = cargoVersion(readFileSync(join(root, "Cargo.toml"), "utf8"));
   const [readme, license] = ["README.md", "LICENSE"].map((f) => readFileSync(join(root, f), "utf8"));
@@ -137,14 +169,10 @@ function build(root: string): void {
 
     mkdirSync(join(dist, "pypi"));
     for (const p of platforms) {
-      const wheel = join(stage, p.target);
-      const files = wheelFiles(version, p, readme, license, readFileSync(binary(p)));
-      for (const [path, data] of files) {
-        mkdirSync(join(wheel, path, ".."), { recursive: true });
-        writeFileSync(join(wheel, path), data, { mode: path.includes(".data/scripts/") ? 0o755 : 0o644 });
-      }
-      // -X: no user IDs or extra times; the order is the one of `files`, with the metadata last, as the format asks.
-      must("zip", ["-q", "-X", join(dist, "pypi", `clerical-${version}-py3-none-${p.wheel}.whl`), ...files.keys()], wheel);
+      const data = readFileSync(binary(p));
+      const oldest = p.node.startsWith("darwin") ? oldestMacOs(data) : macOs;
+      if (oldest !== macOs) throw new Error(`${p.target} needs macOS ${oldest}, but its wheel and the README say ${macOs}`);
+      packWheel(wheelFiles(version, p, readme, license, data), join(stage, p.target), join(dist, "pypi", `clerical-${version}-py3-none-${p.wheel}.whl`));
     }
   } finally {
     rmSync(stage, { recursive: true, force: true });

@@ -11,6 +11,7 @@
 
 ## 3. First release
 
-- [ ] 3.1 The owner publishes 0.1.0 to crates.io and npm by hand, and sets the trusted publishers
+- [ ] 3.1 The owner publishes 0.1.0 to crates.io and npm by hand, and sets the publishers on crates.io and PyPI
 - [ ] 3.2 The workflow publishes the rest; verify `npx`, `uvx` and `cargo install` each run 0.1.0
-- [ ] 3.3 Archive this change
+- [ ] 3.3 The owner sets npm's publisher right before the second release
+- [ ] 3.4 Archive this change

@@ -16,9 +16,12 @@ ADR 0010 decides where clerical is published. This is how.
    the first versions published by hand are skipped too.
 6. **First release, by the owner:** at the tag, `cargo publish` and `npm publish dist/npm/clerical-0.1.0.tgz` after
    `just dist-build`; on PyPI, a pending publisher, which needs no first version. Then approve the workflow.
+   crates.io's publisher can be set right away. npm drops one that is not used within two days, and the workflow skips
+   npm for 0.1.0, so npm's is set right before the second release.
 
 ## Risks / Trade-offs
 
+- The macOS binaries need macOS 15, which is what zig builds for; the build fails when the wheels say something else.
 - The Intel macOS binary is built but run by no CI machine.
 - The publishing itself can only be tried for real. A refusal stops it and a rerun continues.
 - The name `clerical` was free on all three on 2027-01-01, but is not reserved until the first version is there.
