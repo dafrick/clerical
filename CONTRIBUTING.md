@@ -49,7 +49,7 @@ OpenSpec is the only planning tool; do not add others.
 
 ## Releases
 
-What a version number promises is [ADR 0010](docs/adrs/0010-release-as-a-pinned-flake.md).
+What a version number promises is [ADR 0010](docs/adrs/0010-release-tagged-versions.md).
 
 1. In a pull request, set the version in `Cargo.toml`, run `cargo check` so `Cargo.lock` follows, and rename
    `## Unreleased` in [CHANGELOG.md](CHANGELOG.md) to `## <version>`. That section is the text of the release. Update the
