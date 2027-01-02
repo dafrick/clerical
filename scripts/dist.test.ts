@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { absoluteLinks, launcher, npmManifest, oldestMacOs, packWheel, platforms, wheelFiles } from "./dist.ts";
+import { absoluteLinks, launcher, npmManifest, npmNames, oldestMacOs, packWheel, platforms, tarball, wheelFiles } from "./dist.ts";
 
 test("relative links point at the tag; others stay", () => {
   assert.equal(
@@ -15,10 +15,19 @@ test("relative links point at the tag; others stay", () => {
 });
 
 test("the npm package is limited to the platforms it has a binary for", () => {
-  const m = npmManifest("1.2.3") as { os: string[]; cpu: string[]; scripts?: unknown };
+  const m = npmManifest("clerical-check", "1.2.3") as { os: string[]; cpu: string[]; scripts?: unknown };
   const allowed = m.os.flatMap((os) => m.cpu.map((cpu) => `${os}-${cpu}`)).sort();
   assert.deepEqual(allowed, platforms.map((p) => p.node).sort());
   assert.equal(m.scripts, undefined);
+});
+
+test("each npm name has its own file, and all install the command clerical", () => {
+  assert.deepEqual(npmNames.map((n) => tarball(n, "1.2.3")), ["dafrick-clerical-1.2.3.tgz", "clerical-check-1.2.3.tgz"]);
+  for (const name of npmNames) {
+    const m = npmManifest(name, "1.2.3") as { name: string; bin: object };
+    assert.equal(m.name, name);
+    assert.deepEqual(Object.keys(m.bin), ["clerical"]);
+  }
 });
 
 test("a wheel's RECORD lists every file with its hash, and WHEEL every tag", () => {

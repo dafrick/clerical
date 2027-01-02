@@ -1,12 +1,12 @@
 ## ADDED Requirements
 
 ### Requirement: Clerical installs with common package managers
-Each release SHALL be on crates.io, npm and PyPI as `clerical`, at the release's version. Installing from npm or PyPI
+Each release SHALL be on crates.io and PyPI as `clerical`, and on npm as `@dafrick/clerical` and `clerical-check`, at the release's version. Installing from npm or PyPI
 SHALL need no compiler, run no install script and download nothing more.
 
 #### Scenario: A Node project on a Mac
 - **GIVEN** a Mac with Node and no Rust
-- **WHEN** a person runs `npx clerical --version`
+- **WHEN** a person runs `npx @dafrick/clerical --version`
 - **THEN** it prints the version
 
 #### Scenario: An unsupported system

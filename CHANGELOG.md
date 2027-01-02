@@ -3,6 +3,11 @@
 What each release changes for the projects that use clerical. A rule that is new or stricter is named, because it can
 make a check fail that passed before (ADR 0010).
 
+## 0.1.1
+
+On npm, clerical is `@dafrick/clerical`, and the same package as `clerical-check`: npm refuses the plain name. Nothing
+else changed, and no rule. This is the first version on npm, PyPI and GitHub; 0.1.0 is only on crates.io.
+
 ## 0.1.0
 
 The first release from clerical's own repository. It checks a command-line tool with 15 rules: exit codes, `--json` and
