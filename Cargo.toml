@@ -24,3 +24,6 @@ unsafe_code = "forbid"
 [lints.clippy]
 allow_attributes = "deny"
 allow_attributes_without_reason = "deny"
+# They crash when the reader of the output has left (ADR 0012); print with `output::print` and `output::say`.
+print_stdout = "deny"
+print_stderr = "deny"

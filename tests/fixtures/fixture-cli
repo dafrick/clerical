@@ -15,6 +15,22 @@
 set -u
 fault="${FIXTURE_FAULT:-}"
 
+# closed-pipe-*: a run without the fault makes the output. This one prints it with SIGPIPE ignored, so the write fails
+# instead of stopping the script when the reader has left, and then ends badly.
+case "$fault" in closed-pipe-*)
+    out="$(FIXTURE_FAULT="" "$0" "$@")"
+    code=$?
+    trap "" PIPE
+    if ! { printf "%s\n" "$out"; } 2>/dev/null; then
+        case "$fault $*" in
+            closed-pipe-message* | closed-pipe-help*--help*) echo "fixture-cli: cannot write: Broken pipe" >&2 ;;
+            closed-pipe-exit*) code=1 ;;
+            closed-pipe-hang*) read -r _answer ;;
+        esac
+    fi
+    exit "$code" ;;
+esac
+
 hang="${FIXTURE_HANG:-}"
 if [ -n "$hang" ]; then
     if { [ "$hang" = bare ] && [ $# = 0 ]; } || printf "%s\n" "$@" | grep -qxF -- "$hang"; then

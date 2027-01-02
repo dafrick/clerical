@@ -109,7 +109,7 @@ fn main() -> ExitCode {
     let result = match Cli::try_parse_from(&args) {
         Ok(cli) => run(cli, format),
         Err(e) if matches!(e.kind(), ErrorKind::DisplayHelp | ErrorKind::DisplayVersion) => {
-            print!("{e}");
+            output::print(&e.to_string());
             Ok(ExitCode::SUCCESS)
         }
         Err(e) => {
@@ -331,7 +331,7 @@ fn check(
     if total == 0 {
         Ok(ExitCode::SUCCESS)
     } else {
-        eprintln!("clerical: {}", failures(total));
+        output::say(&format!("clerical: {}", failures(total)));
         Ok(ExitCode::from(1))
     }
 }
