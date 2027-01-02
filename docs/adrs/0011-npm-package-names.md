@@ -30,10 +30,11 @@ package is published. Names under an account's own scope are not compared. crate
 ## Decision
 
 - ADR 0010 names the npm package `clerical`. Instead, each release MUST be on npm as `@dafrick/clerical` and as
-  `clerical-check`, with the same files and version. The rest of ADR 0010 holds.
+  `clerical-check`, with the same files and version. The last rule below also replaces its
+  "by hand from the tag", for npm. The rest of ADR 0010 holds.
 - Both MUST install the command `clerical`. The docs MUST lead with `@dafrick/clerical`.
 - The first version under a new npm name MUST be published by hand from the commit on `main` that gets the tag, before it
-  is tagged, so that a refused name does not cost a version.
+  is tagged, the name npm may refuse first, so that a refusal does not cost a version.
 
 ## Consequences
 
