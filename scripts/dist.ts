@@ -58,6 +58,8 @@ export function npmManifest(name: string, version: string): object {
     os: [...new Set(platforms.map((p) => p.node.split("-")[0]))],
     cpu: [...new Set(platforms.map((p) => p.node.split("-")[1]))],
     engines: { node: ">=18" },
+    // npm makes a new package under a scope private unless told otherwise.
+    publishConfig: { access: "public" },
   };
 }
 

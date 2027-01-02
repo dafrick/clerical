@@ -15,7 +15,8 @@ ADR 0010 decides where clerical is published. This is how.
 5. **Order:** crates.io, PyPI, npm, GitHub. Each is skipped when it has the version, so a rerun finishes a release, and
    the first versions published by hand are skipped too.
 6. **First release, by the owner:** `cargo publish` at the tag v0.1.0. npm refused the name `clerical`, so the rest
-   starts at 0.1.1 under the names of ADR 0011: `npm publish` of both files by hand, then the tag, then the approval.
+   starts at 0.1.1 under the names of ADR 0011: `npm publish` of both files by hand, `clerical-check` first,
+   then the tag, then the approval.
    PyPI has a pending publisher, which needs no first version. crates.io's publisher can be set right away. npm drops
    one that is not used within two days, and the workflow skips npm for 0.1.1, so npm's are set right before the next
    release.
