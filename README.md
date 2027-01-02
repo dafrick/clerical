@@ -59,7 +59,7 @@ An empty cell means that guide doesn't ask for it.
 |---|---|---|---|
 | An unknown flag's error names the valid ones | [Help](https://clig.dev/#help) | 6. Structured errors & exit codes | [planned](https://github.com/dafrick/clerical/issues/2) |
 | `--version` prints just the version, fast | [Arguments](https://clig.dev/#arguments-and-flags) | 10. Consistent way to get help | [planned](https://github.com/dafrick/clerical/issues/5) |
-| `--json` carries no hints, only data |  |  | [planned](https://github.com/dafrick/clerical/issues/3) |
+| `--json` carries no hints, only data |  |  | no ([why](docs/adrs/0015-leave-tips-in-json-to-review.md)) |
 | A closed pipe (`\| head`) is not an error |  |  | [planned](https://github.com/dafrick/clerical/issues/4) |
 | Suggests what to run next | [Output](https://clig.dev/#output) | 9. Contextual disclosure | no |
 | Shows the state of things without a second call | [Output](https://clig.dev/#output) | 4. Pre-computed aggregates | no |
