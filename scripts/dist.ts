@@ -37,9 +37,17 @@ export function absoluteLinks(readme: string, version: string): string {
   return readme.replace(/\]\((?!https?:|#|mailto:)([^)]+)\)/g, `](${repo}/blob/v${version}/$1)`);
 }
 
-export function npmManifest(version: string): object {
+/** The same package under two names, as npm refuses plain `clerical` (ADR 0011). */
+export const npmNames = ["@dafrick/clerical", "clerical-check"];
+
+/** The file `npm pack` writes for a package. */
+export function tarball(name: string, version: string): string {
+  return `${name.replace("@", "").replace("/", "-")}-${version}.tgz`;
+}
+
+export function npmManifest(name: string, version: string): object {
   return {
-    name: "clerical",
+    name,
     version,
     description: summary,
     license: "Apache-2.0",
@@ -155,7 +163,6 @@ function build(root: string): void {
   try {
     const npm = join(stage, "npm");
     mkdirSync(npm);
-    writeFileSync(join(npm, "package.json"), `${JSON.stringify(npmManifest(version), null, 2)}\n`);
     writeFileSync(join(npm, "launch.js"), launcher, { mode: 0o755 });
     writeFileSync(join(npm, "README.md"), absoluteLinks(readme, version));
     writeFileSync(join(npm, "LICENSE"), license);
@@ -165,7 +172,10 @@ function build(root: string): void {
       chmodSync(join(npm, "bin", p.node, "clerical"), 0o755);
     }
     mkdirSync(join(dist, "npm"), { recursive: true });
-    must("npm", ["pack", "--pack-destination", join(dist, "npm")], npm);
+    for (const name of npmNames) {
+      writeFileSync(join(npm, "package.json"), `${JSON.stringify(npmManifest(name, version), null, 2)}\n`);
+      must("npm", ["pack", "--pack-destination", join(dist, "npm")], npm);
+    }
 
     mkdirSync(join(dist, "pypi"));
     for (const p of platforms) {
@@ -184,14 +194,18 @@ function build(root: string): void {
 function check(root: string): void {
   const version = cargoVersion(readFileSync(join(root, "Cargo.toml"), "utf8"));
   const dir = mkdtempSync(join(tmpdir(), "clerical-installed-"));
-  const only = (d: string) => join(root, "dist", d, readdirSync(join(root, "dist", d))[0]);
   try {
-    must("npm", ["install", "--silent", "--offline", "--ignore-scripts", "--cache", join(dir, "cache"), "--prefix", join(dir, "npm"), only("npm")], dir);
+    const installed = npmNames.map((name, i) => {
+      const prefix = join(dir, `npm-${i}`);
+      const file = join(root, "dist", "npm", tarball(name, version));
+      must("npm", ["install", "--silent", "--offline", "--ignore-scripts", "--cache", join(dir, "cache"), "--prefix", prefix, file], dir);
+      return [`npm ${name}`, join(prefix, "node_modules", ".bin", "clerical")];
+    });
     must("uv", ["venv", "--quiet", "--no-python-downloads", join(dir, "venv")], dir);
     const wheels = join(root, "dist", "pypi");
     const uv = { VIRTUAL_ENV: join(dir, "venv"), UV_CACHE_DIR: join(dir, "uv") };
     must("uv", ["pip", "install", "--quiet", "--no-index", "--find-links", wheels, `clerical==${version}`], dir, uv);
-    for (const [from, bin] of [["npm", join(dir, "npm", "node_modules", ".bin", "clerical")], ["PyPI", join(dir, "venv", "bin", "clerical")]]) {
+    for (const [from, bin] of [...installed, ["PyPI", join(dir, "venv", "bin", "clerical")]]) {
       const printed = must(bin, ["--version"], dir).trim();
       if (printed !== `clerical ${version}`) throw new Error(`the ${from} package prints "${printed}"`);
       // proc.no-leftover reads /proc.

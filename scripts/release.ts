@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { report, repoRoot } from "./lib/repo.ts";
 import type { Problem } from "./lib/repo.ts";
 import { run } from "./lib/tools.ts";
+import { npmNames, tarball } from "./dist.ts";
 
 /** `[package] version` of a Cargo.toml. */
 export function cargoVersion(text: string): string {
@@ -118,12 +119,12 @@ function destinations(root: string, version: string, tag: string, notes: string)
       },
       publish: async () => must("uv", ["publish", "--trusted-publishing", "always", "--check-url", "https://pypi.org/simple/", ...wheels]),
     },
-    {
-      name: "npm",
-      published: () => exists(`https://registry.npmjs.org/clerical/${version}`),
+    ...npmNames.map((name) => ({
+      name: `npm ${name}`,
+      published: () => exists(`https://registry.npmjs.org/${name.replace("/", "%2f")}/${version}`),
       // npm gets its token for the job's identity by itself.
-      publish: async () => must("npm", ["publish", "--access", "public", ...files("npm")]),
-    },
+      publish: async () => must("npm", ["publish", "--access", "public", `./${join("dist", "npm", tarball(name, version))}`]),
+    })),
     {
       name: "GitHub release",
       published: async () => run("gh", ["release", "view", tag, "--json", "tagName"], { cwd: root }).status === 0,

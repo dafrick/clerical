@@ -70,9 +70,9 @@ Set by the owner, or by an agent with a short grant:
   check `required`;
 - ruleset on tags `v*`: no update or deletion;
 - environment `release`: the owner as required reviewer, tags `v*` only;
-- on crates.io, npm and PyPI: a trusted publisher for the package `clerical` with this repository, the workflow
+- on crates.io, npm and PyPI: a trusted publisher for each package (ADR 0010, ADR 0011) with this repository, the workflow
   `release.yml` and the environment `release`; on npm with direct publishing allowed. crates.io and npm need a first
-  version before they let you set one, so that one is published by hand, from the tag. npm drops a publisher that is
+  version before they let you set one, so that one is published by hand; on npm before the tag, as only publishing shows whether npm takes a name. npm drops a publisher that is
   not used within two days: set it right before approving the first release that the workflow publishes there.
 - on: private vulnerability reporting, Dependabot security updates, secret scanning with push protection, immutable
   releases.

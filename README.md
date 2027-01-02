@@ -80,10 +80,12 @@ These are the main points, not every line of both guides. Much of it needs a per
 
 | With | Try it | Add it to a project |
 |---|---|---|
-| Node | `npx clerical` | `npm install --save-dev --save-exact clerical` |
-| Python | `uvx clerical` | `pip install clerical==0.1.0` |
-| Rust | | `cargo install --locked clerical@0.1.0` |
-| Nix | `nix run github:dafrick/clerical/v0.1.0` | as a flake input, below |
+| Node | `npx @dafrick/clerical` | `npm install --save-dev --save-exact @dafrick/clerical` |
+| Python | `uvx clerical` | `pip install clerical==0.1.1` |
+| Rust | | `cargo install --locked clerical@0.1.1` |
+| Nix | `nix run github:dafrick/clerical/v0.1.1` | as a flake input, below |
+
+The command is `clerical` with each of them. On npm, `clerical-check` is the same package under a name without a scope.
 
 It runs on Linux and on macOS 15 or later, not on Windows. Pin the version: a new one can add rules, and then a check that passed can
 fail. The [change log](CHANGELOG.md) names every new rule.
@@ -94,7 +96,7 @@ fail. The [change log](CHANGELOG.md) names every new rule.
 ```nix
 {
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
-  inputs.clerical.url = "github:dafrick/clerical/v0.1.0";
+  inputs.clerical.url = "github:dafrick/clerical/v0.1.1";
   inputs.clerical.inputs.nixpkgs.follows = "nixpkgs";
 
   outputs = { nixpkgs, clerical, ... }:
