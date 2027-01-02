@@ -1,6 +1,7 @@
 //! Waiting for input.
 
 use super::{Context, Finding, Level, Rule};
+use crate::run::Stdout;
 
 pub const NO_PROMPT: Rule = Rule {
     id: "input.no-prompt",
@@ -10,7 +11,8 @@ pub const NO_PROMPT: Rule = Rule {
     check: no_prompt,
 };
 
-/// Every run that timed out fails, whichever rule made it. The rule's own runs cover each target without a
+/// Every run that timed out fails, whichever rule made it, but for `out.closed-pipe`'s own: there the normal run ended,
+/// so the command waits for no input, and that rule reports it. The rule's own runs cover each target without a
 /// terminal and in one, with and without `--json`, so a prompt is caught even when other rules are off.
 fn no_prompt(cx: &mut Context) -> Result<Vec<Finding>, String> {
     for t in cx.targets() {
@@ -26,8 +28,8 @@ fn no_prompt(cx: &mut Context) -> Result<Vec<Finding>, String> {
     let secs = cx.config.timeout;
     let mut problems = Vec::new();
     for spec in &cx.order {
-        if cx.cache[spec].timed_out {
-            let place = if spec.tty {
+        if cx.cache[spec].timed_out && spec.stdout != Stdout::ClosedPipe {
+            let place = if spec.stdout == Stdout::Terminal {
                 "in a terminal"
             } else {
                 "without a terminal"

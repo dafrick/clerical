@@ -7,13 +7,15 @@
 
 use std::io::Read;
 use std::os::fd::{AsFd, OwnedFd};
-use std::os::unix::process::CommandExt;
-use std::process::{Child, Command, ExitCode, Stdio};
+use std::os::unix::process::{CommandExt, ExitStatusExt};
+use std::process::{Child, Command, ExitCode, ExitStatus, Stdio};
 use std::sync::{Arc, Mutex, mpsc};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use rustix::process::{Pid, Signal};
+
+use crate::output;
 
 /// Every run gets this variable, so processes it leaves behind can be found.
 const MARKER_VAR: &str = "CLERICAL_RUN";
@@ -26,12 +28,24 @@ const COLOR_VARS: [&str; 3] = ["NO_COLOR", "CLICOLOR_FORCE", "FORCE_COLOR"];
 /// How long output may keep arriving after the process exits (for example from a child it left behind).
 const DRAIN: Duration = Duration::from_millis(300);
 
+/// The signal for a write to a pipe whose reader has left.
+pub const SIGPIPE: i32 = Signal::PIPE.as_raw();
+
+/// Where the command's stdout goes; stderr is always a pipe.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Stdout {
+    Pipe,
+    /// A pipe whose reader has left before the command starts, so the first write already fails.
+    ClosedPipe,
+    /// A pseudo-terminal, which is stdin and the controlling terminal too.
+    Terminal,
+}
+
 /// How one run is set up.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Spec {
     pub args: Vec<String>,
-    /// Run in a pseudo-terminal (stdin and stdout, and the controlling terminal); stderr is always a pipe.
-    pub tty: bool,
+    pub stdout: Stdout,
     /// Set `NO_COLOR=1`.
     pub no_color: bool,
 }
@@ -40,6 +54,8 @@ pub struct Spec {
 pub struct Outcome {
     /// The exit code, or `None` when the process was stopped (timeout) or killed by a signal.
     pub code: Option<i32>,
+    /// The signal that ended the process, unless it was clerical's own at the timeout.
+    pub signal: Option<i32>,
     pub stdout: String,
     pub stderr: String,
     pub timed_out: bool,
@@ -50,7 +66,7 @@ pub fn exec_helper() -> Option<ExitCode> {
     let mode = std::env::var(EXEC_VAR).ok()?;
     let argv: Vec<_> = std::env::args_os().skip(1).collect();
     let fail = |what: String| {
-        eprintln!("{EXEC_FAILED}{what}");
+        output::say(&format!("{EXEC_FAILED}{what}"));
         Some(ExitCode::from(127))
     };
     if argv.is_empty() {
@@ -109,15 +125,16 @@ impl Runner {
     pub fn run(&self, spec: &Spec) -> Result<Outcome, String> {
         let mut argv = self.base.clone();
         argv.extend(spec.args.iter().cloned());
-        self.run_argv(&argv, spec.tty, spec.no_color)
+        self.run_argv(&argv, spec.stdout, spec.no_color)
     }
 
     /// Run any command (the teardown) the same way, without a terminal.
     pub fn run_other(&self, argv: &[String]) -> Result<Outcome, String> {
-        self.run_argv(argv, false, false)
+        self.run_argv(argv, Stdout::Pipe, false)
     }
 
-    fn run_argv(&self, argv: &[String], tty: bool, no_color: bool) -> Result<Outcome, String> {
+    fn run_argv(&self, argv: &[String], to: Stdout, no_color: bool) -> Result<Outcome, String> {
+        let tty = to == Stdout::Terminal;
         let helper =
             std::env::current_exe().map_err(|e| format!("cannot find the clerical binary: {e}"))?;
         let mut cmd = Command::new(helper);
@@ -145,6 +162,12 @@ impl Runner {
             stdout_reader = Box::new(std::fs::File::from(master));
         } else {
             cmd.stdin(Stdio::piped()).stdout(Stdio::piped());
+            if to == Stdout::ClosedPipe {
+                let (reader, writer) =
+                    std::io::pipe().map_err(|e| format!("cannot open a pipe: {e}"))?;
+                drop(reader);
+                cmd.stdout(writer);
+            }
             stdout_reader = Box::new(std::io::empty());
         }
 
@@ -168,7 +191,8 @@ impl Runner {
         let stdout = collect(stdout_reader);
         let stderr = collect(Box::new(child.stderr.take().expect("stderr is piped")));
 
-        let (code, timed_out) = self.wait(&mut child);
+        let status = self.wait(&mut child);
+        let code = status.and_then(|s| s.code());
         drop(keep_stdin);
         let mut stdout = finish(stdout);
         if tty {
@@ -182,17 +206,19 @@ impl Runner {
         }
         Ok(Outcome {
             code,
+            signal: status.and_then(|s| s.signal()),
             stdout,
             stderr,
-            timed_out,
+            timed_out: status.is_none(),
         })
     }
 
-    fn wait(&self, child: &mut Child) -> (Option<i32>, bool) {
+    /// How the process ended, or `None` when it was stopped at the timeout.
+    fn wait(&self, child: &mut Child) -> Option<ExitStatus> {
         let start = Instant::now();
         loop {
             match child.try_wait() {
-                Ok(Some(status)) => return (status.code(), false),
+                Ok(Some(status)) => return Some(status),
                 Ok(None) if start.elapsed() < self.timeout => {
                     thread::sleep(Duration::from_millis(5))
                 }
@@ -201,7 +227,7 @@ impl Runner {
                         let _ = rustix::process::kill_process_group(pid, Signal::KILL);
                     }
                     let _ = child.wait();
-                    return (None, true);
+                    return None;
                 }
             }
         }

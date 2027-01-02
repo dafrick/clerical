@@ -3,6 +3,13 @@
 What each release changes for the projects that use clerical. A rule that is new or stricter is named, because it can
 make a check fail that passed before (ADR 0010).
 
+## Unreleased
+
+- New rule `out.closed-pipe`: when the reader of its output leaves early, as in `mytool list | head -1`, a command stops
+  and prints no error. Exit 0, being stopped by SIGPIPE and exit 141 all pass. Programs in Python need a few lines for
+  it, and a program in Node needs them if it writes with `process.stdout.write`.
+- clerical itself no longer crashes when its output goes to a closed pipe or a full disk.
+
 ## 0.1.1
 
 On npm, clerical is `@dafrick/clerical`, and the same package as `clerical-check`: npm refuses the plain name. Nothing

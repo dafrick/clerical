@@ -35,8 +35,9 @@ What the guides say:
 - **AXI's principles** don't mention it either. Its optional JavaScript toolkit exits 0, which shows what its author
   prefers, but it is not something AXI asks of every tool.
 
-What commands do today: `git`, `gh`, `seq` and `cat` are stopped by SIGPIPE; `rg` and Node programs exit 0. All are
-quiet.
+What commands do today: `git`, `gh`, `seq` and `cat` are stopped by SIGPIPE, and `rg` exits 0; all are quiet. A Node
+program that prints with `console.log` exits 0 quietly too, but one that uses `process.stdout.write` without an error
+handler prints an error and exits 1.
 
 A program stopped by a signal has no exit code of its own. A shell shows 128 plus the signal's number, so 141 for
 SIGPIPE. In a script with `pipefail` on, 141 makes the whole pipeline count as failed.
@@ -59,8 +60,9 @@ Ctrl-C is a different case: there the work was cut short, so exit 0 would mislea
 ## Decision
 
 - When the reader of its output leaves early, a command MUST stop, and MUST NOT print an error about it.
-- It MUST end in one of these ways: exit 0, be stopped by SIGPIPE, or exit 141 itself, as a wrapper script does when the
-  command inside it was stopped that way. Any other exit code, a crash or another signal fails.
+- A command that would otherwise succeed MUST end in one of these ways: exit 0, be stopped by SIGPIPE, or exit 141
+  itself, as a wrapper script does when the command inside it was stopped that way. Any other exit code, a crash or
+  another signal fails. A command that has failed keeps its own exit code, so that a failure isn't hidden.
 - Exit 0 is what clerical SHOULD recommend where it explains the rule, since it also suits `pipefail`. It MUST NOT
   require it.
 - ADR 0008 says that every exit code other than 0, 1 and 2 must be documented by the tool. That does not apply to 141

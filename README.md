@@ -29,6 +29,7 @@
 | `--json` prints valid JSON | [Output](https://clig.dev/#output) |  | ✅ `out.json-valid` |
 | Piped output is [TOON](https://toonformat.dev), which costs agents fewer tokens |  | 1. Token-efficient output | ✅ `out.toon-valid` |
 | No color when piped or with `NO_COLOR` | [Output](https://clig.dev/#output) |  | ✅ `out.no-ansi` |
+| A closed pipe (`\| head`) is not an error |  |  | ✅ `out.closed-pipe` |
 | **Errors and input** |  |  |  |
 | Errors say what failed, in a fixed format ¹ | [Errors](https://clig.dev/#errors) | 6. Structured errors & exit codes | ✅ `err.structured` |
 | Never stops to ask a question ¹ | [Interactivity](https://clig.dev/#interactivity) | 6. Structured errors & exit codes | ✅ `input.no-prompt` |
@@ -60,7 +61,6 @@ An empty cell means that guide doesn't ask for it.
 | An unknown flag's error names the valid ones | [Help](https://clig.dev/#help) | 6. Structured errors & exit codes | [planned](https://github.com/dafrick/clerical/issues/2) |
 | `--version` prints just the version, fast | [Arguments](https://clig.dev/#arguments-and-flags) | 10. Consistent way to get help | [planned](https://github.com/dafrick/clerical/issues/5) |
 | `--json` carries no hints, only data |  |  | [planned](https://github.com/dafrick/clerical/issues/3) |
-| A closed pipe (`\| head`) is not an error |  |  | [planned](https://github.com/dafrick/clerical/issues/4) |
 | Suggests what to run next | [Output](https://clig.dev/#output) | 9. Contextual disclosure | no |
 | Shows the state of things without a second call | [Output](https://clig.dev/#output) | 4. Pre-computed aggregates | no |
 | Running a command twice does no harm | [Robustness](https://clig.dev/#robustness-guidelines) | 6. Structured errors & exit codes | no |
@@ -131,7 +131,7 @@ fail. The [change log](CHANGELOG.md) names every new rule.
    ```console
    $ clerical check --config clerical.toml -- mytool
      list.totals  mytool items  --json has no total: no number at /total
-   1 failure in 15 rules for mytool
+   1 failure in 16 rules for mytool
    Next:
      clerical rules list.totals --fields id,summary,source --full
    ```
@@ -203,6 +203,8 @@ nothing to check.
   not exist; lists also with `--fields` and `--full`. It adds these after the words you give behind `--`.
 - **How often:** each different run once without a terminal and, where a rule needs it, once in a pseudo-terminal with
   `NO_COLOR=1`. A run that does not end before the timeout fails `input.no-prompt`.
+- **Closed pipe:** the bare command, each subcommand and each `--help` run once more with an output nobody reads. Exit 0
+  is the best way to stop then, as it also suits scripts with `pipefail`. A hang there fails `out.closed-pipe`.
 - **Prompts:** stdin is open but empty, and the pseudo-terminal is the run's controlling terminal, so a prompt hangs even
   when it asks on `/dev/tty`, as password prompts do.
 - **Leftovers:** after the checks it runs your `teardown`, then looks for processes still running from any run, fails

@@ -1,7 +1,7 @@
 //! Output per ADR 0008: readable text in a terminal, TOON otherwise, JSON with `--json`; errors structured on
 //! stdout with one line on stderr. clerical never prints color.
 
-use std::io::IsTerminal;
+use std::io::{ErrorKind, IsTerminal, Write};
 
 use serde_json::{Map, Value, json};
 
@@ -24,13 +24,30 @@ impl Format {
     }
 }
 
+/// Write `text` to stdout; everything clerical prints there goes through here. A reader that has left is no error
+/// (ADR 0012). Any other failure loses output, so clerical says why and exits 1.
+pub fn print(text: &str) {
+    let mut stdout = std::io::stdout().lock();
+    let written = stdout
+        .write_all(text.as_bytes())
+        .and_then(|()| stdout.flush());
+    if let Err(e) = written
+        && e.kind() != ErrorKind::BrokenPipe
+    {
+        say(&format!("clerical: cannot write the output: {e}"));
+        std::process::exit(1);
+    }
+}
+
+/// Write one line to stderr. If that fails, there is nowhere left to say so.
+pub fn say(line: &str) {
+    let _ = writeln!(std::io::stderr(), "{line}");
+}
+
 /// Print `data`: as JSON, as TOON with the `next` commands added, or as `text` followed by them.
 pub fn emit(format: Format, data: Value, text: &str, next: &[String]) {
     match format {
-        Format::Json => println!(
-            "{}",
-            serde_json::to_string_pretty(&data).expect("JSON values serialize")
-        ),
+        Format::Json => print(&json(&data)),
         Format::Toon => {
             let mut data = data;
             if !next.is_empty()
@@ -38,22 +55,27 @@ pub fn emit(format: Format, data: Value, text: &str, next: &[String]) {
             {
                 map.insert("next".to_owned(), json!(next));
             }
-            println!("{}", toon(&data));
+            print(&toon(&data));
         }
         Format::Text => {
-            print!("{text}");
+            let mut text = text.to_owned();
             if !next.is_empty() {
-                println!("Next:");
+                text.push_str("Next:\n");
                 for n in next {
-                    println!("  {n}");
+                    text.push_str(&format!("  {n}\n"));
                 }
             }
+            print(&text);
         }
     }
 }
 
+fn json(data: &Value) -> String {
+    serde_json::to_string_pretty(data).expect("JSON values serialize") + "\n"
+}
+
 fn toon(data: &Value) -> String {
-    toon_format::encode_default(data).expect("JSON values encode as TOON")
+    toon_format::encode_default(data).expect("JSON values encode as TOON") + "\n"
 }
 
 /// A failure: what failed and what to do, on stdout in the selected format, and one line on stderr. A message
@@ -67,16 +89,13 @@ pub fn error(format: Format, message: &str, hint: &str) {
     if !detail.is_empty() {
         data["error"]["detail"] = json!(detail);
     }
-    match format {
-        Format::Json => println!(
-            "{}",
-            serde_json::to_string_pretty(&data).expect("JSON values serialize")
-        ),
-        Format::Toon => println!("{}", toon(&data)),
-        Format::Text if detail.is_empty() => println!("Error: {message}\n{hint}"),
-        Format::Text => println!("Error: {message}\n{detail}\n{hint}"),
-    }
-    eprintln!("clerical: {message}");
+    print(&match format {
+        Format::Json => json(&data),
+        Format::Toon => toon(&data),
+        Format::Text if detail.is_empty() => format!("Error: {message}\n{hint}\n"),
+        Format::Text => format!("Error: {message}\n{detail}\n{hint}\n"),
+    });
+    say(&format!("clerical: {message}"));
 }
 
 /// The fields a list shows and how much of each text.

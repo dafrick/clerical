@@ -17,7 +17,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::config::{Config, ListEntry};
-use crate::run::{Outcome, Runner, Spec};
+use crate::run::{Outcome, Runner, Spec, Stdout};
 
 pub use proc::teardown;
 
@@ -31,6 +31,7 @@ pub static RULES: &[Rule] = &[
     out::STDOUT_DATA,
     err::STRUCTURED,
     out::NO_ANSI,
+    out::CLOSED_PIPE,
     help::EXAMPLE,
     home::BARE_RUN,
     list::EMPTY_STATE,
@@ -112,13 +113,23 @@ impl<'a> Context<'a> {
     }
 
     fn run(&mut self, args: &[String], extra: &[&str], tty: bool) -> Result<Outcome, String> {
+        let stdout = if tty { Stdout::Terminal } else { Stdout::Pipe };
+        self.run_to(stdout, args, extra)
+    }
+
+    /// Like `run` without a terminal, but the reader of stdout has already left.
+    fn run_unread(&mut self, args: &[String], extra: &[&str]) -> Result<Outcome, String> {
+        self.run_to(Stdout::ClosedPipe, args, extra)
+    }
+
+    fn run_to(&mut self, to: Stdout, args: &[String], extra: &[&str]) -> Result<Outcome, String> {
         let mut args = args.to_vec();
         args.extend(extra.iter().map(|s| s.to_string()));
         // In a terminal, NO_COLOR is always set, so color there is a failure too.
         let spec = Spec {
             args,
-            tty,
-            no_color: tty,
+            stdout: to,
+            no_color: to == Stdout::Terminal,
         };
         if let Some(outcome) = self.cache.get(&spec) {
             return Ok(outcome.clone());
@@ -162,9 +173,10 @@ impl<'a> Context<'a> {
 }
 
 fn exited(o: &Outcome) -> String {
-    match o.code {
-        Some(code) => format!("exited {code}"),
-        None => "was killed by a signal".to_owned(),
+    match (o.code, o.signal) {
+        (Some(code), _) => format!("exited {code}"),
+        (None, Some(signal)) => format!("was killed by signal {signal}"),
+        (None, None) => "was killed by a signal".to_owned(),
     }
 }
 

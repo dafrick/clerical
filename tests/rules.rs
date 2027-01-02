@@ -27,7 +27,7 @@ fn scratch(name: &str) -> PathBuf {
 
 /// The faults whose runs wait for input, so only the timeout ends them: they get a short one. Every other run gets
 /// the hang ceiling, which a passing run never waits for.
-const WAIT_FOR_INPUT: [&str; 3] = ["prompt", "tty-prompt", "devtty-prompt"];
+const WAIT_FOR_INPUT: [&str; 4] = ["prompt", "tty-prompt", "devtty-prompt", "closed-pipe-hang"];
 
 /// The fixture's config with a timeout of `timeout` seconds.
 fn fixture_config_with(timeout: u32, extra: &str) -> String {
@@ -137,6 +137,10 @@ faults! {
     err_structured_fails_on_a_plain_error: "unstructured-error" => ["err.structured"],
     out_no_ansi_fails_on_color_without_a_terminal: "ansi" => ["out.no-ansi"],
     out_no_ansi_fails_on_color_despite_no_color: "ansi-no-color" => ["out.no-ansi"],
+    out_closed_pipe_fails_on_an_error_message: "closed-pipe-message" => ["out.closed-pipe"],
+    out_closed_pipe_fails_on_an_error_message_only_in_help: "closed-pipe-help" => ["out.closed-pipe"],
+    out_closed_pipe_fails_on_exit_1: "closed-pipe-exit" => ["out.closed-pipe"],
+    out_closed_pipe_fails_on_a_hang: "closed-pipe-hang" => ["out.closed-pipe"],
     help_example_fails_without_an_example: "no-example" => ["help.example"],
     help_example_fails_on_the_word_without_an_examples_section: "example-word" => ["help.example"],
     home_bare_run_fails_when_the_bare_command_prints_help: "help-home" => ["home.bare-run", "out.json-valid", "out.toon-valid"],
@@ -268,4 +272,64 @@ fn input_no_prompt_fails_on_a_timeout_in_the_fields_run() {
 #[test]
 fn input_no_prompt_fails_on_a_timeout_in_the_full_run() {
     hangs_on("--full");
+}
+
+#[test]
+fn out_closed_pipe_names_the_help_run_and_shows_the_error() {
+    let got = check(Some("closed-pipe-help"), "");
+    let message = got.json["failures"][0]["message"].as_str().unwrap();
+    assert!(message.contains("--help exited 0"), "{message}");
+    assert!(message.contains("cannot write: Broken pipe"), "{message}");
+}
+
+/// Whether `out.closed-pipe` passes for a shell script, which clerical runs bare and with `--help`. `start` runs
+/// clerical: nothing, or a command in front of it.
+fn closed_pipe_passes(start: &[&str], script: &str) -> bool {
+    let config = scratch("closed-pipe").join("clerical.toml");
+    // timing: the hang ceiling; a passing run never waits that long
+    std::fs::write(&config, "timeout = 60\n").unwrap();
+    let config = config.display().to_string();
+    let mut argv = start.to_vec();
+    argv.extend([CLERICAL, "check", "--json", "--config", &config, "--"]);
+    argv.extend(["sh", "-c", script]);
+    let out = Command::new(argv[0]).args(&argv[1..]).output().unwrap();
+    let json: Value = serde_json::from_slice(&out.stdout).unwrap();
+    !json["failures"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|f| f["rule"] == "out.closed-pipe")
+}
+
+#[test]
+fn out_closed_pipe_passes_every_quiet_stop() {
+    for script in [
+        // Stopped by SIGPIPE: the message after it is never printed.
+        "echo data; echo late >&2",
+        "trap '' PIPE; echo data 2>/dev/null; exit 0",
+        "trap '' PIPE; echo data 2>/dev/null || exit 141",
+        // The process ID differs in each run.
+        "echo \"run $$ took $$ ms\" >&2; echo data",
+        // Fails in its normal run too.
+        "trap '' PIPE; echo data; exit 1",
+    ] {
+        assert!(closed_pipe_passes(&[], script), "{script}");
+    }
+}
+
+#[test]
+fn out_closed_pipe_fails_on_another_signal() {
+    let script = "trap '' PIPE; echo data 2>/dev/null || kill -TERM $$";
+    assert!(!closed_pipe_passes(&[], script));
+}
+
+/// A checked command gets the system's default for SIGPIPE, also when clerical was started with it ignored. In the
+/// script, only the signal keeps the message from being printed: a shell can't undo a signal it was started to ignore.
+#[test]
+fn out_closed_pipe_gives_the_command_the_default_for_sigpipe() {
+    let ignored = ["sh", "-c", "trap '' PIPE; exec \"$0\" \"$@\""];
+    assert!(closed_pipe_passes(
+        &ignored,
+        "echo data 2>/dev/null; if [ $? != 0 ]; then echo late >&2; fi"
+    ));
 }
