@@ -108,7 +108,12 @@ fn main() -> ExitCode {
     let format = Format::pick(json);
     let result = match Cli::try_parse_from(&args) {
         Ok(cli) => run(cli, format),
-        Err(e) if matches!(e.kind(), ErrorKind::DisplayHelp | ErrorKind::DisplayVersion) => {
+        Err(e) if e.kind() == ErrorKind::DisplayVersion => {
+            // clap would put the name before the number (ADR 0014).
+            println!("{}", env!("CARGO_PKG_VERSION"));
+            Ok(ExitCode::SUCCESS)
+        }
+        Err(e) if e.kind() == ErrorKind::DisplayHelp => {
             print!("{e}");
             Ok(ExitCode::SUCCESS)
         }

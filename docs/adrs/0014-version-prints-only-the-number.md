@@ -58,7 +58,8 @@ For side effects:
 
 ## Decision
 
-- A tool MUST have `--version`. It MUST exit 0 and print the version number on one line on stdout, and nothing else.
+- A tool MUST have `--version`. It MUST exit 0 and print the version number on one line on stdout, and nothing else, on
+  stderr either.
 - If the tool accepts `-V`, it MUST print the same. clerical MUST NOT judge `-v`, where the guides differ.
 - A rule MUST NOT fail a tool for how long a command takes to answer. Speed belongs in a report that recommends and never
   fails, which is a change of its own ([#15](https://github.com/dafrick/clerical/issues/15)).

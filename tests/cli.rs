@@ -44,6 +44,17 @@ fn clerical_passes_its_own_checks() {
 }
 
 #[test]
+fn the_version_is_only_the_number() {
+    for flag in ["--version", "-V"] {
+        let out = clerical(&[flag]);
+        let stdout = String::from_utf8_lossy(&out.stdout);
+        assert_eq!(stdout, format!("{}\n", env!("CARGO_PKG_VERSION")), "{flag}");
+        assert!(out.stderr.is_empty(), "{flag}");
+        assert_eq!(out.status.code(), Some(0), "{flag}");
+    }
+}
+
+#[test]
 fn an_unknown_flag_is_a_structured_usage_error() {
     let out = clerical(&["rules", "--nope", "--json"]);
     assert_eq!(out.status.code(), Some(2));
