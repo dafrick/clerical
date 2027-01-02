@@ -22,4 +22,4 @@
 - [x] 4.1 Create the GitHub repo and apply the settings in design 7
 - [x] 4.2 Merge with CI green, tag `v0.1.0` and approve the release (the release approved was `v0.1.1`: npm refused the
   name in `v0.1.0`)
-- [ ] 4.3 Archive this change
+- [x] 4.3 Archive this change
