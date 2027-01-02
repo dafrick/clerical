@@ -10,6 +10,7 @@ mod input;
 mod list;
 mod out;
 mod proc;
+mod version;
 
 use std::collections::HashMap;
 
@@ -37,6 +38,7 @@ pub static RULES: &[Rule] = &[
     list::FIELDS,
     list::TRUNCATE,
     list::TOTALS,
+    version::BARE,
     input::NO_PROMPT,
     proc::NO_LEFTOVER,
 ];

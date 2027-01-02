@@ -9,7 +9,7 @@
 #   fixture-cli get <id>        needs an argument
 #   fixture-cli stop            teardown: stops the background service
 #
-# Flags: --json, --help, --full, --fields <a,b>. Synthetic data only.
+# Flags: --json, --help, --full, --fields <a,b>, --version, -V. Synthetic data only.
 # FIXTURE_HANG=<arg> waits for input whenever <arg> is one of the arguments (`bare`: when there are none), to
 # test that a timeout in any run fails.
 set -u
@@ -22,12 +22,14 @@ if [ -n "$hang" ]; then
     fi
 fi
 
-json=0 help=0 full=0 fields="" words=()
+json=0 help=0 full=0 version="" fields="" words=()
 while [ $# -gt 0 ]; do
     case "$1" in
         --json) json=1 ;;
         --help) help=1 ;;
         --full) full=1 ;;
+        --version | -V)
+            if [ "$fault" = no-version ]; then bad_flag="$1"; else version="$1"; fi ;;
         --fields)
             if [ "$fault" = no-fields-flag ]; then bad_flag="--fields"; else fields="${2:-}"; shift; fi ;;
         --*) bad_flag="$1" ;;
@@ -82,6 +84,17 @@ usage() {
 }
 
 if [ $help = 1 ]; then usage; exit 0; fi
+
+if [ -n "$version" ]; then
+    case "$fault $version" in
+        "version-name "* | "short-version-name -V") echo "fixture-cli 1.2.0" ;;
+        *) echo "1.2.0" ;;
+    esac
+    if [ "$fault" = version-lines ]; then echo "Synthetic licence text."; fi
+    if [ "$fault" = version-stderr ]; then echo "fixture-cli: a new version is out" >&2; fi
+    if [ "$fault" = version-exit ]; then exit 1; fi
+    exit 0
+fi
 
 start_service() {
     [ -n "${FIXTURE_STATE:-}" ] || return 0

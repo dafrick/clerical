@@ -209,7 +209,7 @@ function check(root: string): void {
     must("uv", ["pip", "install", "--quiet", "--no-index", "--find-links", wheels, `clerical==${version}`], dir, uv);
     for (const [from, bin] of [...installed, ["PyPI", join(dir, "venv", "bin", "clerical")]]) {
       const printed = must(bin, ["--version"], dir).trim();
-      if (printed !== `clerical ${version}`) throw new Error(`the ${from} package prints "${printed}"`);
+      if (printed !== version) throw new Error(`the ${from} package prints "${printed}"`);
       // proc.no-leftover reads /proc.
       let config = readFileSync(join(root, "clerical.toml"), "utf8");
       if (process.platform !== "linux") config += '\n[off]\n"proc.no-leftover" = "needs Linux"\n';

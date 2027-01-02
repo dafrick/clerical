@@ -149,6 +149,12 @@ faults! {
     list_truncate_fails_on_untruncated_text: "no-truncate" => ["list.truncate"],
     list_truncate_fails_without_the_size: "no-size" => ["list.truncate"],
     list_totals_fails_without_a_total: "no-totals" => ["list.totals"],
+    version_bare_fails_on_the_name_before_the_number: "version-name" => ["version.bare"],
+    version_bare_fails_on_a_second_line: "version-lines" => ["version.bare"],
+    version_bare_fails_on_a_notice_on_stderr: "version-stderr" => ["version.bare"],
+    version_bare_fails_without_the_flag: "no-version" => ["version.bare"],
+    version_bare_fails_on_exit_1: "version-exit" => ["version.bare"],
+    version_bare_fails_on_the_name_only_with_short_v: "short-version-name" => ["version.bare"],
     input_no_prompt_fails_on_a_prompt: "prompt" => ["input.no-prompt"],
     input_no_prompt_fails_on_a_prompt_only_in_a_terminal: "tty-prompt" => ["input.no-prompt"],
     input_no_prompt_fails_on_a_prompt_on_the_controlling_terminal: "devtty-prompt" => ["input.no-prompt"],
@@ -248,6 +254,16 @@ fn input_no_prompt_fails_on_a_timeout_in_the_unknown_flag_run() {
 #[test]
 fn input_no_prompt_fails_on_a_timeout_in_the_help_run() {
     hangs_on("--help");
+}
+
+#[test]
+fn input_no_prompt_fails_on_a_timeout_in_the_version_run() {
+    hangs_on("--version");
+}
+
+#[test]
+fn input_no_prompt_fails_on_a_timeout_in_the_short_version_run() {
+    hangs_on("-V");
 }
 
 #[test]

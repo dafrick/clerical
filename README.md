@@ -35,6 +35,7 @@
 | **Finding your way** |  |  |  |
 | Every subcommand has `--help` with examples | [Help](https://clig.dev/#help) | 10. Consistent way to get help | ✅ `help.example` |
 | The bare command shows where things stand ¹ | [Help](https://clig.dev/#help) | 8. Content first | ✅ `home.bare-run` |
+| `--version` prints just the version | [Arguments](https://clig.dev/#arguments-and-flags) | 10. Consistent way to get help | ✅ `version.bare` |
 | **Lists** |  |  |  |
 | A few fields per item, more with `--fields` |  | 2. Minimal default schemas | ✅ `list.fields` |
 | Long text is cut, `--full` shows it all |  | 3. Content truncation | ✅ `list.truncate` |
@@ -58,7 +59,6 @@ An empty cell means that guide doesn't ask for it.
 | A good command-line tool | clig.dev | AXI | clerical |
 |---|---|---|---|
 | An unknown flag's error names the valid ones | [Help](https://clig.dev/#help) | 6. Structured errors & exit codes | [planned](https://github.com/dafrick/clerical/issues/2) |
-| `--version` prints just the version, fast | [Arguments](https://clig.dev/#arguments-and-flags) | 10. Consistent way to get help | [planned](https://github.com/dafrick/clerical/issues/5) |
 | `--json` carries no hints, only data |  |  | [planned](https://github.com/dafrick/clerical/issues/3) |
 | A closed pipe (`\| head`) is not an error |  |  | [planned](https://github.com/dafrick/clerical/issues/4) |
 | Suggests what to run next | [Output](https://clig.dev/#output) | 9. Contextual disclosure | no |
@@ -131,7 +131,7 @@ fail. The [change log](CHANGELOG.md) names every new rule.
    ```console
    $ clerical check --config clerical.toml -- mytool
      list.totals  mytool items  --json has no total: no number at /total
-   1 failure in 15 rules for mytool
+   1 failure in 16 rules for mytool
    Next:
      clerical rules list.totals --fields id,summary,source --full
    ```
@@ -200,7 +200,8 @@ nothing to check.
 <summary>How it runs your tool, and its limits</summary>
 
 - **What it runs:** the bare command and each listed subcommand, with `--help`, with `--json`, and with a flag that does
-  not exist; lists also with `--fields` and `--full`. It adds these after the words you give behind `--`.
+  not exist; the bare command also with `--version` and `-V`, lists with `--fields` and `--full`. It adds these after the
+  words you give behind `--`.
 - **How often:** each different run once without a terminal and, where a rule needs it, once in a pseudo-terminal with
   `NO_COLOR=1`. A run that does not end before the timeout fails `input.no-prompt`.
 - **Prompts:** stdin is open but empty, and the pseudo-terminal is the run's controlling terminal, so a prompt hangs even
